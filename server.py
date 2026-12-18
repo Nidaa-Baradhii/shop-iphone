@@ -26,7 +26,7 @@ OCR_EXE = os.path.join(ROOT, "ocr", "tesseract.exe" if os.name == "nt" else "tes
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 PORT = int(os.environ.get("SHOP_PORT", "8080"))
 KEEP_BACKUPS = 2  # Nidaa: keep the newest copy and one before it, nothing more
-VERSION = 33  # the screens check this, so they can ask for a restart after an update
+VERSION = 34  # the screens check this, so they can ask for a restart after an update
 
 LOCK = threading.Lock()  # one write at a time
 TOKENS = set()  # opened Profile sessions (kept in memory only)
@@ -233,6 +233,7 @@ def init():
     sync_setup(con)
     if not DEVICE.get("fresh") and (fresh or con.execute("SELECT count(*) FROM items").fetchone()[0] == 0):
         load_seed(con)
+    fix_map_g1_counter(con)
     if os.path.exists(os.path.join(ROOT, "RESET PIN.txt")):
         con.execute("DELETE FROM settings WHERE key IN ('pin_hash','pin_salt')")
         con.commit()
@@ -240,6 +241,42 @@ def init():
         print("  The Profile PIN was removed. Choose a new one in Profile.")
     con.close()
     backup("start")
+
+
+def fix_map_g1_counter(con):
+    """Nidaa, 18 Dec: in Garage 1 the counter (الكونتوار) and براغي have ONE level only (level 1, no floor).
+    Runs once; the map keeps its old or new format, so Garage 2 is not touched."""
+    if con.execute("SELECT 1 FROM settings WHERE key='fix_g1_counter_1218'").fetchone():
+        return
+    r = con.execute("SELECT value FROM settings WHERE key='shop_map'").fetchone()
+    if r:
+        try:
+            m = json.loads(r[0])
+        except ValueError:
+            m = None
+        g1 = None
+        if isinstance(m, dict) and isinstance(m.get("maps"), list):
+            g1 = next((g for g in m["maps"] if g.get("id") == "g1"), None)
+            shapes = g1.get("shapes") if g1 else None
+        elif isinstance(m, dict):
+            shapes = m.get("shapes")
+        else:
+            shapes = None
+        if isinstance(shapes, list):
+            used = {x.get("letter") for x in shapes if x.get("kind") == "shelf"}
+            for x in shapes:
+                name = x.get("name") or ""
+                if x.get("kind") == "counter" and "كونتوار" in name:
+                    x["kind"] = "shelf"
+                    x["letter"] = next(ch for ch in "LMNOPQRSTUVWXYZ" if ch not in used)
+                    used.add(x["letter"])
+                    x["color"] = x.get("color") or "#475569"
+                if x.get("kind") == "shelf" and ("كونتوار" in name or "براغي" in name):
+                    x["levels"] = 1
+                    x["nofloor"] = True
+            con.execute("INSERT OR REPLACE INTO settings VALUES ('shop_map',?)", (json.dumps(m, ensure_ascii=False),))
+    con.execute("INSERT OR REPLACE INTO settings VALUES ('fix_g1_counter_1218','done')")
+    con.commit()
 
 
 def load_seed(con):

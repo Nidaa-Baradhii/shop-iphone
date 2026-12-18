@@ -590,7 +590,7 @@ function openShelf(letter, level, itemId) {
   selected = letter; highlight(letter, level);
   const its = itemsOn(current.id, letter);
   const levels = Number(o.s.levels) || 6, rows = [];
-  for (let L = levels; L >= 0; L--) {
+  for (let L = levels; L >= (o.s.nofloor ? 1 : 0); L--) {
     const list = its.filter((it) => (parseLoc(it.location).level ?? -1) === L);
     rows.push('<div class="lev"><h3 data-lv="' + L + '" class="' + (level === L ? 'hi' : '') + '">' + (L === 0 ? 'Floor (0) · <bdi>عالأرض</bdi>' : 'Level ' + L + ' · <bdi>طبقة ' + L + '</bdi>') + ' — ' + list.length + ' items<button class="add" type="button" data-add="' + L + '">➕ Add items · زيد</button></h3>' +
       list.map((it) => '<div class="it"' + (it.id === itemId ? ' style="background:#fff4d6"' : '') + '><a href="../#item-' + it.id + '" dir="rtl">' + esc(it.name) + '</a><span class="q' + (it.qty <= 0 ? ' neg' : '') + '">' + qtyTxt(it.qty) + '</span></div>').join('') + '</div>');

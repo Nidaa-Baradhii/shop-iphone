@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const V = document.getElementById('view');
-  const APP_VERSION = 33;
+  const APP_VERSION = 34;
   let pinTok = null;
   const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const RESTART = 'The program was updated. Close the black window and double-click "Start shop" again. · سكّر الشاشة السودا وشغّل البرنامج من جديد';
@@ -1339,6 +1339,7 @@
       panel.innerHTML = '<div class="box" style="margin-top:0"><h2 style="margin-top:0">' + MAP_KINDS[s.kind].en + ' · ' + MAP_KINDS[s.kind].ar + '</h2><div class="form" style="grid-template-columns:1fr">' +
         '<label>Name · الاسم<input id="mname" type="text" dir="auto" value="' + esc(s.name || '') + '" style="font-size:20px;font-weight:700"></label>' +
         (s.kind === 'shelf' ? '<label>Highest level? · أعلى طبقة؟ <span class="small muted">(0 = floor · الأرض)</span><input id="mlev" type="text" inputmode="decimal" dir="ltr" autocomplete="off" min="1" max="20" value="' + esc(s.levels || 6) + '" style="font-size:22px;font-weight:700"></label>' +
+          '<label style="flex-direction:row;align-items:center;gap:10px;font-size:18px"><input id="mfloor" type="checkbox" style="width:28px;height:28px"' + (s.nofloor ? '' : ' checked') + '> Floor under it (level 0) · في أرض تحتو</label>' +
           '<label>Short letter (for the computer) · حرف<input id="mlet" type="text" maxlength="4" value="' + esc(s.letter || '') + '" style="text-transform:uppercase"></label>' : '') + '</div>' +
         (s.kind === 'shelf' || s.kind === 'note' ? '<div class="small" style="margin-top:8px">Colour · اللون</div><div class="row" style="gap:6px;margin-top:4px">' + MAP_COLORS.map((c) => '<button type="button" data-col="' + c + '" aria-label="Colour ' + c + '" style="width:40px;height:40px;border-radius:10px;background:' + c + ';border:' + (s.color === c ? '4px solid #f59e0b' : '2px solid #dfe5ea') + ';cursor:pointer"></button>').join('') + '</div>' : '') +
         '<div class="row" style="gap:8px;margin-top:12px"><button class="btn" type="button" id="mturn">↻ Turn · لفّ</button><button class="btn" type="button" id="mdup">⧉ Copy · نسخة</button><button class="btn" type="button" id="mdel" style="color:#9f1239">🗑 Delete · امسح</button></div>' +
@@ -1348,6 +1349,8 @@
       if (L) L.oninput = () => { s.letter = L.value.toUpperCase().trim(); mark(); redrawOnly(); };
       document.getElementById('mname').oninput = (e) => { s.name = e.target.value; mark(); redrawOnly(); };
       const LV = document.getElementById('mlev');
+      const FL = document.getElementById('mfloor');
+      if (FL) FL.onchange = () => { s.nofloor = !FL.checked; mark(); };
       if (LV) LV.oninput = () => { const n = Math.round(Number(LV.value)); if (n >= 1 && n <= 20) { s.levels = n; mark(); } };
       panel.querySelectorAll('[data-col]').forEach((b) => { b.onclick = () => { s.color = b.dataset.col; upd(); }; });
       document.getElementById('mturn').onclick = () => { const cx = s.x + s.w / 2, cy = s.y + s.h / 2; [s.w, s.h] = [s.h, s.w]; s.x = clampX(cx - s.w / 2, s.w); s.y = clampY(cy - s.h / 2, s.h); upd(); };
@@ -1395,7 +1398,7 @@
         if (twice.length) { document.getElementById('mmsg').innerHTML = '<div class="msg err">In ' + esc(g.name) + ', two shelves have the letter ' + esc(twice[0]) + '. Give each shelf its own letter. · كل رف إلو حرف</div>'; return; }
       }
       try {
-        await api('POST', 'map', { maps: maps.map((g) => ({ id: g.id, name: g.name || g.id, shapes: g.shapes.map((s) => ({ kind: s.kind, letter: s.letter || '', name: s.name || '', x: s.x, y: s.y, w: s.w, h: s.h, color: s.color, levels: s.kind === 'shelf' ? (Number(s.levels) || 6) : undefined })) })) });
+        await api('POST', 'map', { maps: maps.map((g) => ({ id: g.id, name: g.name || g.id, shapes: g.shapes.map((s) => ({ kind: s.kind, letter: s.letter || '', name: s.name || '', x: s.x, y: s.y, w: s.w, h: s.h, color: s.color, levels: s.kind === 'shelf' ? (Number(s.levels) || 6) : undefined, nofloor: s.kind === 'shelf' && s.nofloor ? true : undefined })) })) });
         dirty = false; await loadMap(true); document.getElementById('msave').textContent = '💾 Save · احفظ';
         document.getElementById('mmsg').innerHTML = '<div class="msg good">Map saved. · انحفظت الخريطة</div>';
       } catch (e) { document.getElementById('mmsg').innerHTML = errBox(e); }
@@ -1464,7 +1467,7 @@
     return '<div class="row" style="gap:8px">' + list.map((s) => '<button class="btn big' + (s.letter === letter ? ' primary' : '') + '" type="button" data-shelf="' + esc(s.letter) + '" dir="auto" style="border-inline-start:10px solid ' + esc(s.color || '#1d4ed8') + '">' + esc(shelfName(g, s)) + '</button>').join('') + (list.length ? '' : '<span class="muted">No shelves in this garage yet. Add them in the map. · ما في رفوف</span>') + '</div>';
   }
   function levelBtns(sh, level) {
-    return '<div class="row" style="gap:8px">' + Array.from({ length: (Number(sh.levels) || 6) + 1 }, (_, i) => '<button class="btn big' + (level === i ? ' primary' : '') + '" type="button" data-lev="' + i + '" style="min-width:64px;font-size:24px">' + (i === 0 ? '0 <span class="small">floor · أرض</span>' : i) + '</button>').join('') + '</div>';
+    return '<div class="row" style="gap:8px">' + Array.from({ length: (Number(sh.levels) || 6) + 1 }, (_, i) => i).filter((i) => !(sh.nofloor && i === 0)).map((i) => '<button class="btn big' + (level === i ? ' primary' : '') + '" type="button" data-lev="' + i + '" style="min-width:64px;font-size:24px">' + (i === 0 ? '0 <span class="small">floor · أرض</span>' : i) + '</button>').join('') + '</div>';
   }
   // one dialog: garage, then shelf by its name (or on the map), then its level
   async function placeDialog(it, done) {
