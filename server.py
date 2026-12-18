@@ -26,7 +26,7 @@ OCR_EXE = os.path.join(ROOT, "ocr", "tesseract.exe" if os.name == "nt" else "tes
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 PORT = int(os.environ.get("SHOP_PORT", "8080"))
 KEEP_BACKUPS = 2  # Nidaa: keep the newest copy and one before it, nothing more
-VERSION = 32  # the screens check this, so they can ask for a restart after an update
+VERSION = 33  # the screens check this, so they can ask for a restart after an update
 
 LOCK = threading.Lock()  # one write at a time
 TOKENS = set()  # opened Profile sessions (kept in memory only)

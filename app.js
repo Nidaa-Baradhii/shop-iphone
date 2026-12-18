@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const V = document.getElementById('view');
-  const APP_VERSION = 32;
+  const APP_VERSION = 33;
   let pinTok = null;
   const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const RESTART = 'The program was updated. Close the black window and double-click "Start shop" again. · سكّر الشاشة السودا وشغّل البرنامج من جديد';
@@ -244,7 +244,7 @@
         : '<div style="margin-top:22px"><button class="btn" id="delItem" type="button" style="color:#9f1239;border-color:#f3c2cc">🗑 Delete this item · امسح الصنف</button></div>') +
       '</section><section class="colside">' +
       '<h2>Where is it? · وين موجود؟</h2><div class="box" style="margin-top:0">' + (it.location ? '<b style="font-size:24px">📍 ' + esc(locTxt(it.location)) + '</b>' : '<span class="muted">No place yet. · ما في مكان بعد</span>') +
-      '<div id="imap" style="margin-top:8px"></div><button class="btn big" id="setPlace" type="button" style="margin-top:8px;width:100%">📍 ' + (it.location ? 'Change place · غيّر المكان' : 'Set place · حدد المكان') + '</button></div>' +
+      '<div id="imap" style="margin-top:8px"></div>' + (function () { const pl = parseLoc(it.location); return pl ? '<a class="btn big primary" style="margin-top:8px;width:100%;justify-content:center" href="3d/garage.html?g=' + encodeURIComponent(pl.g) + '&s=' + encodeURIComponent(pl.letter) + '&l=' + (pl.level == null ? '' : pl.level) + '&i=' + it.id + '">🧊 See it in 3D · شوفو بالـ 3D</a>' : ''; })() + '<button class="btn big" id="setPlace" type="button" style="margin-top:8px;width:100%">📍 ' + (it.location ? 'Change place · غيّر المكان' : 'Set place · حدد المكان') + '</button></div>' +
       '<h2 style="margin-top:18px">Cost history · تاريخ الرأسمال</h2><div class="list">' +
       (it.costs.length ? it.costs.map((h) => '<div class="li"><span>' + esc(h.date ? h.date.slice(0, 10) : 'older') + (h.supplier ? ' · ' + esc(h.supplier) : '') + (h.note ? ' · ' + esc(h.note) : '') + '</span><b>' + (ui.showCost ? money(h.cost, h.currency) : '•••') + '</b></div>').join('') : '<div class="li muted">No cost yet</div>') +
       '</div><h2 style="margin-top:18px">Stock changes · حركة المخزون</h2><div class="list">' +
@@ -592,7 +592,7 @@
       MAPS.map((g) => '<optgroup label="' + esc(g.name) + '">' + g.shapes.filter((x) => x.kind === 'shelf' && x.letter).map((x) => { const v = g.id + '|' + x.letter; return '<option value="' + esc(v) + '"' + (v === ui.stockPlace ? ' selected' : '') + '>' + esc(shelfName(g.id, x)) + '</option>'; }).join('') + '</optgroup>').join('');
     V.innerHTML = '<h1>Stock · المخزون</h1><div class="toolbar">' +
       '<a class="btn primary" href="#purchase">Supplier invoice · فاتورة مورّد</a><a class="btn" href="#purchases">Supplier invoices list · فواتير الموردين</a><a class="btn teal" href="#new">+ New item · صنف جديد</a>' +
-      '<a class="btn" href="#map">🗺 Shop map · الخريطة</a><a class="btn" href="#places">📍 Put items on shelves · رتّب</a><button class="btn" id="phx" type="button">📱 Phone file · ملف للتلفون</button>' +
+      '<a class="btn" href="#map">🗺 Shop map · الخريطة</a><a class="btn primary" href="3d/garage.html">🧊 3D garage · الكاراج 3D</a><a class="btn" href="#places">📍 Put items on shelves · رتّب</a><button class="btn" id="phx" type="button">📱 Phone file · ملف للتلفون</button>' +
       '<a class="btn" href="#invoices">Past invoices · الفواتير</a><button class="btn" id="bk" type="button">Backup now · نسخة احتياطية</button><a class="btn" href="#deleted">🗑 Deleted items · الممسوحين</a><a class="btn primary" href="#sync">🔄 Sync with phone · مزامنة</a></div>' +
       '<div id="bkm"></div><div class="search" style="margin-top:12px"><input id="sq" type="search" placeholder="🔍 Search an item to see its cost · ابحث عن صنف" value="' + esc(ui.stockQ) + '" autocomplete="off" aria-label="Search stock"></div>' +
       '<div class="row" style="margin:12px 0">' +

@@ -2,9 +2,11 @@
 // The screens are the same as on the computer; only Sync is different (through the computer's helper page).
 window.IPHONE = (function () {
   'use strict';
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const BASE = new URL('.', document.currentScript.src).href;  // the app's folder (this page may be in 3d/)
+  const RO = !/\/3d\//.test(location.pathname) ? '' : '?ro=1';  // the 3D page only reads
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE }).catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  const w = new Worker('worker.js', { type: 'module' });
+  const w = new Worker(BASE + 'worker.js' + RO, { type: 'module' });
   let n = 0;
   const wait = {};
   let fatal = null;
