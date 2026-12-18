@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const V = document.getElementById('view');
-  const APP_VERSION = 34;
+  const APP_VERSION = 35;
   let pinTok = null;
   const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const RESTART = 'The program was updated. Close the black window and double-click "Start shop" again. · سكّر الشاشة السودا وشغّل البرنامج من جديد';
@@ -284,8 +284,10 @@
   }
 
   // ---------- add / edit item ----------
+  // Harden category: every item there has the brand Harden (Nidaa)
+  document.addEventListener('change', (e) => { const t = e.target; if (t && t.name === 'cat' && t.value === 'HRD' && t.form && t.form.brand && !t.form.brand.value) t.form.brand.value = 'Harden'; });
   async function viewEdit(id) {
-    let it = { name: '', en: '', cat: ui.homeCat || '', brand: '', model: '', price: '', currency: 'USD', location: '', notes: '' };
+    let it = { name: '', en: '', cat: ui.homeCat || '', brand: ui.homeCat === 'HRD' ? 'Harden' : '', model: '', price: '', currency: 'USD', location: '', notes: '' };
     if (id) { try { it = await api('GET', 'item/' + id); } catch (e) { V.innerHTML = errBox(e); return; } }
     let cur = it.currency || 'USD';
     V.innerHTML = '<h1>' + (id ? 'Edit item · تعديل صنف' : 'New item · صنف جديد') + '</h1>' + (id ? '<p class="muted">' + esc(it.code) + '</p>' : '') +

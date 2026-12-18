@@ -26,7 +26,7 @@ OCR_EXE = os.path.join(ROOT, "ocr", "tesseract.exe" if os.name == "nt" else "tes
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 PORT = int(os.environ.get("SHOP_PORT", "8080"))
 KEEP_BACKUPS = 2  # Nidaa: keep the newest copy and one before it, nothing more
-VERSION = 34  # the screens check this, so they can ask for a restart after an update
+VERSION = 35  # the screens check this, so they can ask for a restart after an update
 
 LOCK = threading.Lock()  # one write at a time
 TOKENS = set()  # opened Profile sessions (kept in memory only)
@@ -234,6 +234,10 @@ def init():
     if not DEVICE.get("fresh") and (fresh or con.execute("SELECT count(*) FROM items").fetchone()[0] == 0):
         load_seed(con)
     fix_map_g1_counter(con)
+    # Nidaa, 18 Dec: a category for the Harden brand (different kinds of items, one brand)
+    if not con.execute("SELECT 1 FROM categories WHERE code='HRD'").fetchone() and con.execute("SELECT count(*) FROM categories").fetchone()[0]:
+        con.execute("INSERT INTO categories VALUES ('HRD','Harden (brand)','هاردن Harden')")
+        con.commit()
     if os.path.exists(os.path.join(ROOT, "RESET PIN.txt")):
         con.execute("DELETE FROM settings WHERE key IN ('pin_hash','pin_salt')")
         con.commit()
