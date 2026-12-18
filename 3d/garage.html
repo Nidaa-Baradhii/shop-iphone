@@ -60,6 +60,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from './OrbitControls.js';
+import { makeItem } from './items3d.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -170,6 +171,7 @@ function itemsOn(g, letter) {
   return ITEMS.filter((it) => { const p = parseLoc(it.location); return p && p.g === g && p.letter === letter; });
 }
 
+const GOODS = [];  // item models: hidden when far away, so phones stay smooth
 function buildShelf(g, s) {
   const grp = new THREE.Group();
   const w = s.w * S, d = s.h * S, levels = Number(s.levels) || 6;
@@ -223,13 +225,18 @@ function buildShelf(g, s) {
   for (const it of its) { const lv = parseLoc(it.location).level ?? 1; (byLevel[lv] = byLevel[lv] || []).push(it); }
   for (const [lv, list] of Object.entries(byLevel)) {
     const L = Number(lv), baseY = L === 0 ? 0.01 : L * lh - 0.012;
-    const n = Math.min(list.length, Math.max(1, Math.floor(long / 0.16)));
+    // real-looking goods (items3d.js): up to one item every 22 cm, scaled to fit the level
+    const n = Math.min(list.length, Math.max(1, Math.floor(long / 0.22)));
+    const room = L === 0 ? 0.3 : lh - 0.07;
     for (let i = 0; i < n; i++) {
-      const it = list[i], hh = Math.min(lh - 0.08, 0.12 + ((it.id * 37) % 10) / 60);
-      const b = box(Math.min(0.13, long / n * 0.8), hh, deep * 0.6, CAT_COL[it.cat] || '#94a3b8', { rough: 0.7 });
+      const it = list[i], slotW = long / n * 0.9;
+      const b = makeItem(it, { w: slotW, h: Math.min(room, 0.32), d: deep * 0.75 });
       const t = -long / 2 + (long * (i + 0.5)) / n;
-      if (alongX) b.position.set(t, baseY + hh / 2, 0); else b.position.set(0, baseY + hh / 2, t);
-      b.userData = { shelf: s.letter, level: L, item: it.id }; grp.add(b);
+      b.position.set(alongX ? t : 0, baseY, alongX ? 0 : t);
+      if (!alongX) b.rotation.y = Math.PI / 2;
+      b.traverse((m) => { if (m.isMesh) m.userData = { shelf: s.letter, level: L, item: it.id }; });
+      b.userData.goods = 1; GOODS.push(b);
+      grp.add(b);
     }
   }
   // invisible hit box for picking the shelf
@@ -346,7 +353,7 @@ function buildDoor(s) {
 
 function build(gid) {
   if (world) scene.remove(world);
-  world = new THREE.Group(); pickables = []; shelfObjs = {}; selected = null;
+  GOODS.length = 0; world = new THREE.Group(); pickables = []; shelfObjs = {}; selected = null;
   const g = MAPS.find((m) => m.id === gid) || MAPS[0];
   current = g;
   // the room: from the shapes (shelves stand against the walls), at least 3 m x 3 m
@@ -642,6 +649,7 @@ function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h
   fitFov(); }
 addEventListener('resize', resize);
 let last = 0;
+let lastLod = 0;
 function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
@@ -651,6 +659,8 @@ function loop(t) {
       camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e); if (k >= 1) fly = null; }
     controls.update();
   }
+  if (world && t - (lastLod || 0) > 300) { lastLod = t; const wp = new THREE.Vector3(), far = mode === 'walk' ? 7 : 14;
+    for (const b of GOODS) { b.getWorldPosition(wp); b.visible = wp.distanceTo(camera.position) < far; } }
   if (world) { const wp = new THREE.Vector3(), narrow = 1;
     world.traverse((o) => { if (o.isSprite) { o.getWorldPosition(wp); const d = wp.distanceTo(camera.position); o.visible = d > 0.9;
       const f = narrow * Math.max(0.45, Math.min(1, d / 6)); o.scale.set(o.userData.base.x * f, o.userData.base.y * f, 1); } }); }
