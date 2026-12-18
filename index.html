@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tool shop</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="المحل Shop">
+<meta name="theme-color" content="#1e3a8a">
+</head>
+<body>
+<header id="top">
+  <a href="#home" id="brand">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>
+    <span><b id="shopName">Tool shop</b><small id="shopNameAr">محل العدة والأدوات الصحية</small></span>
+  </a>
+  <div id="topRight">
+    <span id="saved" class="badge ok">All saved · كل شي محفوظ</span>
+    <a href="#home" id="homeBtn" class="topbtn">Home · الرئيسية</a>
+    <a href="#customers" class="topbtn">Customers · الدين</a>
+    <a href="#profile" class="topbtn" style="gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Profile · الأرباح</a>
+    <a href="#settings" class="topbtn icon" aria-label="Settings · الإعدادات" title="Settings · الإعدادات">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+    </a>
+  </div>
+</header>
+<div id="backBar"><button type="button" id="backBtn">← Back · رجوع</button></div>
+<div id="wrap"><main id="view"><p class="pad" style="font-size:20px">Starting the shop program… · عم يفتح البرنامج<br><small>The first time needs internet and takes about a minute.</small></p></main><aside id="cart" hidden></aside></div>
+<div id="dialog" hidden></div>
+<script src="iphone.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
