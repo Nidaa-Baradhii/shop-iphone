@@ -26,7 +26,7 @@ OCR_EXE = os.path.join(ROOT, "ocr", "tesseract.exe" if os.name == "nt" else "tes
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 PORT = int(os.environ.get("SHOP_PORT", "8080"))
 KEEP_BACKUPS = 2  # Nidaa: keep the newest copy and one before it, nothing more
-VERSION = 31  # the screens check this, so they can ask for a restart after an update
+VERSION = 32  # the screens check this, so they can ask for a restart after an update
 
 LOCK = threading.Lock()  # one write at a time
 TOKENS = set()  # opened Profile sessions (kept in memory only)
@@ -815,6 +815,8 @@ def api(method, path, body, headers=None):
                 "SELECT i.*, (SELECT count(*) FROM invoice_lines l WHERE l.invoice_id=i.id) AS lines"
                 " FROM invoices i WHERE coalesce(pay,'cash')='cash' OR paid_date IS NOT NULL"
                 " ORDER BY coalesce(paid_date, date) DESC LIMIT 100"))
+        if method == "POST" and len(parts) == 3 and parts[0] == "invoice" and parts[2] == "edit":
+            return edit_invoice(con, int(parts[1]), body)
         if method == "GET" and len(parts) == 2 and parts[0] == "invoice":
             inv = con.execute("SELECT * FROM invoices WHERE id=?", (int(parts[1]),)).fetchone()
             if not inv:
@@ -1995,6 +1997,62 @@ def save_invoice(con, b):
         con.execute("UPDATE invoices SET total_usd=?, total_lbp=? WHERE id=?", (tu, tl, inv))
     backup(kind + str(inv))  # copy after every invoice or refund
     return {"ok": True, "id": inv, "total_usd": tu, "total_lbp": tl}
+
+
+def edit_invoice(con, iid, b):
+    """Fix a saved sale or refund: change qty/price, take lines off, add items, or delete it all.
+    Stock moves by the difference only. The cost saved on each old line stays (profit stays true)."""
+    delete_all = bool(b.get("delete"))
+    lines = [] if delete_all else (b.get("lines") or [])
+    if not delete_all and not lines:
+        raise ValueError("The invoice has no lines. To remove it all, press Delete this invoice.")
+    with LOCK, con:
+        inv = con.execute("SELECT * FROM invoices WHERE id=?", (iid,)).fetchone()
+        if not inv:
+            raise ValueError("Invoice not found")
+        kind = inv["kind"]
+        sign = -1 if kind == "sale" else 1
+        tag = "Fixed invoice #%d" % iid
+        old = {l["id"]: dict(l) for l in con.execute("SELECT * FROM invoice_lines WHERE invoice_id=?", (iid,))}
+        kept = set()
+        for ln in lines:
+            q = num(ln.get("qty"), 0)
+            p = num(ln.get("price"), 0)
+            lid = int(ln["id"]) if ln.get("id") not in (None, "") else None
+            if q <= 0:
+                raise ValueError("Quantity must be more than 0 for " + (ln.get("name") or "a line") + ". To take a line off, press ✕.")
+            if p < 0:
+                raise ValueError("The price can't be below 0")
+            if lid in old:
+                o = old[lid]
+                kept.add(lid)
+                if abs(q - (o["qty"] or 0)) > 1e-9:
+                    move(con, o["item_id"], sign * (q - (o["qty"] or 0)), kind, iid, note=tag)
+                con.execute("UPDATE invoice_lines SET qty=?, price=? WHERE id=?", (q, p, lid))
+            else:
+                it = con.execute("SELECT * FROM items WHERE id=?", (int(ln.get("item_id") or 0),)).fetchone()
+                if not it:
+                    raise ValueError("An item on the invoice no longer exists")
+                con.execute("INSERT INTO invoice_lines (invoice_id,item_id,name,qty,price,currency,cost) VALUES (?,?,?,?,?,?,?)",
+                            (iid, it["id"], it["name"], q, p, it["currency"] or "USD", it["cost"]))
+                move(con, it["id"], sign * q, kind, iid, note=tag)
+        for lid, o in old.items():
+            if lid not in kept:
+                move(con, o["item_id"], -sign * (o["qty"] or 0), kind, iid, note=tag + " (line taken off)")
+                con.execute("DELETE FROM invoice_lines WHERE id=?", (lid,))
+        if delete_all:
+            con.execute("DELETE FROM invoices WHERE id=?", (iid,))
+        else:
+            tu = tl = 0.0
+            for l in con.execute("SELECT qty, price, currency FROM invoice_lines WHERE invoice_id=?", (iid,)):
+                if l["currency"] == "LBP":
+                    tl += l["qty"] * (l["price"] or 0)
+                else:
+                    tu += l["qty"] * (l["price"] or 0)
+            con.execute("UPDATE invoices SET note=?, total_usd=?, total_lbp=? WHERE id=?",
+                        (b.get("note", inv["note"]) or "", tu, tl, iid))
+    backup("invoice%d-fix" % iid)
+    return {"ok": True, "id": iid, "deleted": delete_all}
 
 
 # ---------- web server ----------

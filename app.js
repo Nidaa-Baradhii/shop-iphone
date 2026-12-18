@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const V = document.getElementById('view');
-  const APP_VERSION = 31;
+  const APP_VERSION = 32;
   let pinTok = null;
   const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const RESTART = 'The program was updated. Close the black window and double-click "Start shop" again. · سكّر الشاشة السودا وشغّل البرنامج من جديد';
@@ -511,17 +511,76 @@
     let list;
     try { list = await api('GET', 'invoices'); } catch (e) { V.innerHTML = errBox(e); return; }
     V.innerHTML = '<h1>Past invoices · الفواتير السابقة</h1><p class="muted">Last 100 paid invoices and refunds. داين invoices are in <a href="#customers" style="text-decoration:underline">Customers · الدين</a>.</p><div class="scroll"><table><thead><tr><th>#</th><th>Date</th><th>Type</th><th>Customer</th><th class="num">Lines</th><th class="num">Total $</th><th class="num">Total ل.ل</th></tr></thead><tbody>' +
-      (list.length ? list.map((i) => '<tr><td><a class="btn" href="#inv-' + i.id + '">#' + i.id + '</a></td><td>' + esc((i.paid_date || i.date).slice(0, 16)) + '</td><td>' + (i.kind === 'refund' ? '<span class="neg">Refund · مرتجع</span>' : i.paid_date ? 'داين, paid · <span class="small">taken ' + esc(i.date.slice(0, 10)) + '</span>' : 'Sale · بيع') + '</td><td>' + (i.customer_id ? '<a href="#cust-' + i.customer_id + '" style="text-decoration:underline">' + esc(i.customer) + '</a> · دين' : esc(i.customer)) + '</td><td class="num">' + i.lines + '</td><td class="num">' + money(i.total_usd, 'USD') + '</td><td class="num">' + (i.total_lbp ? money(i.total_lbp, 'LBP') : '') + '</td></tr>').join('') : '<tr><td colspan="7" class="muted">No invoices yet</td></tr>') +
+      (list.length ? list.map((i) => '<tr><td><a class="btn" href="#inv-' + i.id + '">#' + i.id + '</a> <a class="btn" href="#inv-' + i.id + '-edit">✏️ Edit · عدّل</a></td><td>' + esc((i.paid_date || i.date).slice(0, 16)) + '</td><td>' + (i.kind === 'refund' ? '<span class="neg">Refund · مرتجع</span>' : i.paid_date ? 'داين, paid · <span class="small">taken ' + esc(i.date.slice(0, 10)) + '</span>' : 'Sale · بيع') + '</td><td>' + (i.customer_id ? '<a href="#cust-' + i.customer_id + '" style="text-decoration:underline">' + esc(i.customer) + '</a> · دين' : esc(i.customer)) + '</td><td class="num">' + i.lines + '</td><td class="num">' + money(i.total_usd, 'USD') + '</td><td class="num">' + (i.total_lbp ? money(i.total_lbp, 'LBP') : '') + '</td></tr>').join('') : '<tr><td colspan="7" class="muted">No invoices yet</td></tr>') +
       '</tbody></table></div>';
   }
   async function viewInv(id) {
     let i;
     try { i = await api('GET', 'invoice/' + id); } catch (e) { V.innerHTML = errBox(e); return; }
-    V.innerHTML = '<div class="row"><h1 class="grow">' + (i.kind === 'sale' ? 'Invoice' : 'Refund') + ' #' + i.id + '</h1><a class="btn" href="#invoices">Back · رجوع</a></div>' +
+    V.innerHTML = '<div class="row"><h1 class="grow">' + (i.kind === 'sale' ? 'Invoice' : 'Refund') + ' #' + i.id + '</h1><a class="btn big primary" href="#inv-' + i.id + '-edit">✏️ Edit / fix · عدّل</a></div>' +
       '<p class="muted">' + esc(i.date) + (i.customer ? ' · ' + esc(i.customer) : '') + (i.note ? ' · ' + esc(i.note) : '') + '</p>' +
       '<div class="scroll"><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead><tbody>' +
       i.lines.map((l) => '<tr><td><a href="#item-' + l.item_id + '" dir="rtl">' + esc(l.name) + '</a></td><td class="num">' + qtyTxt(l.qty) + '</td><td class="num">' + money(l.price, l.currency) + '</td><td class="num">' + money(l.qty * l.price, l.currency) + '</td></tr>').join('') +
       '</tbody></table></div><div class="totals"><div class="big">' + money(i.total_usd, 'USD') + (i.total_lbp ? ' + ' + money(i.total_lbp, 'LBP') : '') + '</div></div>';
+  }
+
+  async function viewInvEdit(id) {
+    const by = (x) => document.getElementById(x);
+    let p;
+    try { p = await api('GET', 'invoice/' + id); } catch (e) { V.innerHTML = errBox(e); return; }
+    const L = p.lines.map((l) => ({ id: l.id, item_id: l.item_id, name: l.name, qty: l.qty, price: l.price == null ? '' : l.price, currency: l.currency }));
+    const title = (p.kind === 'refund' ? 'Fix refund · تعديل المرتجع' : 'Fix invoice · تعديل الفاتورة') + ' #' + p.id;
+    const credit = p.pay === 'credit';
+    V.innerHTML = '<h1>' + title + '</h1><p class="muted">' + esc(p.date.slice(0, 16)) + (p.customer ? ' · ' + esc(p.customer) : '') + (credit ? ' · داين' : '') + '. Change a number, take a line off with ✕, or add a missing item. Stock is fixed by the difference when you press Save. · غيّر الأرقام، شيل سطر بـ ✕، أو زيد صنف، وبعدين احفظ.</p>' +
+      (credit ? '<div class="msg" style="background:#fff4d6;border:1px solid #f59e0b">This is a داين invoice: the customer\'s tab changes with the new total. · حساب الزبون بيتغيّر</div>' : '') +
+      '<div id="pmsg"></div><div class="form" style="max-width:900px;grid-template-columns:minmax(0,1fr)"><label>Note · ملاحظة<input type="text" id="enote" value="' + esc(p.note || '') + '"></label></div>' +
+      '<div class="scroll"><table><thead><tr><th>Item · الصنف</th><th class="num">Qty · العدد</th><th class="num">Price · السعر</th><th class="num">Total</th><th></th></tr></thead><tbody id="elines"></tbody></table></div>' +
+      '<div id="etot" style="margin:10px 0;font-size:24px;font-weight:800"></div>' +
+      '<div class="box" style="max-width:900px"><b>➕ Add a missing item · زيد صنف</b><input type="search" id="eq" placeholder="Search · دوّر" style="width:100%;margin-top:8px;font-size:20px;padding:10px 14px;border-radius:10px"><div id="eres"></div></div>' +
+      '<div class="actions" style="margin-top:18px;gap:12px;display:flex;flex-wrap:wrap"><button class="btn big teal" id="esave" type="button">💾 Save changes · احفظ التعديل</button><a class="btn big" href="#inv-' + p.id + '">Cancel · إلغاء</a>' +
+      '<button class="btn big" id="edel" type="button" style="color:#9f1239;border-color:#f3c2cc;margin-inline-start:auto">🗑 Delete this invoice · امسح الفاتورة</button></div>';
+    const tb = by('elines');
+    const draw = () => {
+      let tu = 0, tl = 0;
+      tb.innerHTML = L.map((l, i) => {
+        const t = (Number(l.qty) || 0) * (Number(l.price) || 0);
+        if (l.currency === 'LBP') tl += t; else tu += t;
+        return '<tr><td dir="rtl">' + esc(l.name) + (l.id ? '' : ' <span class="pill orange">added</span>') + '</td>' +
+          '<td class="num"><input class="qty" data-i="' + i + '" data-f="qty" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="' + esc(l.qty) + '" style="width:90px"></td>' +
+          '<td class="num"><input class="price" data-i="' + i + '" data-f="price" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="' + esc(l.price) + '" style="width:120px"> ' + (l.currency === 'LBP' ? 'ل.ل' : '$') + '</td>' +
+          '<td class="num">' + money(t, l.currency) + '</td><td><button class="btn" type="button" data-x="' + i + '" title="Take this line off" style="color:#9f1239">✕</button></td></tr>';
+      }).join('') || '<tr><td colspan="5" class="muted">No lines. Add an item, or delete the invoice.</td></tr>';
+      by('etot').innerHTML = 'Total · المجموع: ' + money(tu, 'USD') + (tl ? ' + ' + money(tl, 'LBP') : '');
+    };
+    tb.addEventListener('change', (e) => { const el = e.target; if (el.dataset.f) { L[el.dataset.i][el.dataset.f] = el.value.trim(); draw(); } });
+    tb.addEventListener('click', (e) => { const x = e.target.closest('[data-x]'); if (x) { L.splice(Number(x.dataset.x), 1); draw(); } });
+    const eq = by('eq'), er = by('eres');
+    eq.oninput = () => {
+      const q = eq.value.trim();
+      er.innerHTML = q ? search(q).slice(0, 15).map((it) => '<div class="row" style="padding:6px 0;border-bottom:1px solid #e5e7eb"><span class="grow" dir="rtl">' + esc(it.name) + (it.brand && it.brand !== 'عام' ? ' · ' + esc(it.brand) : '') + ' <span class="muted">' + money(it.price, it.currency) + '</span></span><button class="btn primary" type="button" data-add="' + it.id + '">+ Add · زيد</button></div>').join('') : '';
+    };
+    er.onclick = (e) => {
+      const b = e.target.closest('[data-add]'); if (!b) return;
+      const it = S.items.find((x) => x.id === Number(b.dataset.add)); if (!it) return;
+      L.push({ item_id: it.id, name: it.name, qty: 1, price: it.price == null ? '' : it.price, currency: it.currency || 'USD' });
+      eq.value = ''; er.innerHTML = ''; draw();
+    };
+    by('esave').onclick = async () => {
+      const btn = by('esave'); btn.disabled = true;
+      try {
+        await api('POST', 'invoice/' + p.id + '/edit', { note: by('enote').value, lines: L.map((l) => ({ id: l.id, item_id: l.item_id, name: l.name, qty: l.qty, price: l.price })) });
+        await boot(); location.hash = '#inv-' + p.id;
+      } catch (e) { by('pmsg').innerHTML = errBox(e); window.scrollTo(0, 0); btn.disabled = false; }
+    };
+    by('edel').onclick = () => {
+      const d = dialog('<h2>Delete this invoice? · بدك تمسح هالفاتورة؟</h2><p>#' + p.id + (p.customer ? ' · ' + esc(p.customer) : '') + ' · ' + money(p.total_usd, 'USD') + (p.total_lbp ? ' + ' + money(p.total_lbp, 'LBP') : '') + '</p><p class="small muted">' + (p.kind === 'refund' ? 'The items it put back are taken off the stock again.' : 'The items go back into the stock. · البضاعة بترجع عالمخزون') + (credit ? ' The customer\'s tab changes too.' : '') + '</p><div id="de"></div>' +
+        '<div class="actions"><button class="btn big" type="button" id="dno">No, keep it · لا، خلّيها</button><button class="btn big" type="button" id="dyes" style="background:#9f1239;border-color:#9f1239;color:#fff">Yes, delete · إيه، امسح</button></div>');
+      d.querySelector('#dno').onclick = closeDialog;
+      d.querySelector('#dyes').onclick = async () => {
+        try { await api('POST', 'invoice/' + p.id + '/edit', { delete: true }); closeDialog(); await boot(); location.hash = '#invoices'; } catch (e) { d.querySelector('#de').innerHTML = errBox(e); }
+      };
+    };
+    draw();
   }
 
   // ---------- stock ----------
@@ -1692,6 +1751,7 @@
     else if (h === 'refund') viewInvoice('refund');
     else if (h === 'invoices') await viewInvoices();
     else if ((m = h.match(/^inv-(\d+)$/))) await viewInv(Number(m[1]));
+    else if ((m = h.match(/^inv-(\d+)-edit$/))) await viewInvEdit(Number(m[1]));
     else if (h === 'stock') await viewStock();
     else if (h === 'settings') viewSettings();
     else if (h === 'customers') await viewCustomers();
@@ -1715,7 +1775,7 @@
   // edit -> its item -> the list it was opened from (Stock, a customer, an invoice...) -> Home
   function pageLevel(h) {
     if (h === 'home' || h === 'find' || h === 'invoice') return 0;
-    if (/^edit-\d+$/.test(h) || /^cust-edit-\d+$/.test(h) || /^purchase-\d+-edit$/.test(h)) return 4;
+    if (/^edit-\d+$/.test(h) || /^cust-edit-\d+$/.test(h) || /^purchase-\d+-edit$/.test(h) || /^inv-\d+-edit$/.test(h)) return 4;
     if (/^(item|inv|purchase)-\d+$/.test(h)) return 3;
     if (['stock', 'settings', 'customers', 'profile', 'order', 'refund'].includes(h)) return 1;
     return 2;  // invoices, supplier invoices, map, places, deleted, sync, a customer, new item...
