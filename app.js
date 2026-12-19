@@ -1279,13 +1279,13 @@
   // the store upstairs over both garages (Nidaa's video, 19 Dec): a third place to put items
   const UPSTAIRS_DEFAULT = [
     { kind: 'shelf', letter: 'P', name: 'ستاند القساطل · Pipe stand', x: 250, y: 560, w: 500, h: 80, color: '#16a34a', levels: 4 },
-    { kind: 'shelf', letter: 'A', name: 'رفوف الحيط الخلفي', x: 20, y: 10, w: 600, h: 50, color: '#0f766e', levels: 5 },
+    { kind: 'shelf', letter: 'A', name: 'رفوف الحيط الخلفي', x: 80, y: 10, w: 540, h: 50, color: '#0f766e', levels: 5 },
     { kind: 'shelf', letter: 'B', name: 'رفوف الحيط الشمال', x: 10, y: 80, w: 50, h: 200, color: '#15803d', levels: 5 },
     { kind: 'shelf', letter: 'C', name: 'رفوف الحيط اليمين', x: 940, y: 280, w: 50, h: 300, color: '#9f1239', levels: 5 },
     { kind: 'shelf', letter: 'D', name: 'ستاند النص', x: 300, y: 200, w: 360, h: 55, color: '#b45309', levels: 5 },
     { kind: 'shelf', letter: 'E', name: 'ستاند النص', x: 300, y: 260, w: 360, h: 55, color: '#db2777', levels: 5 },
-    { kind: 'stairs', name: 'سلم · Ladder', x: 870, y: 260, w: 60, h: 110 },
-    { kind: 'door', name: 'الباب · Door', x: 0, y: 330, w: 14, h: 100, color: '#ffffff' },
+    { kind: 'stairs', name: 'الدرج · Stairs', x: 20, y: 360, w: 280, h: 65 },
+    { kind: 'door', name: 'الباب · Door', x: 0, y: 2, w: 14, h: 76, color: '#ffffff' },
     { kind: 'door', name: 'شباك · Window', x: 330, y: 682, w: 120, h: 18, color: '#ffffff' },
     { kind: 'door', name: 'شباك · Window', x: 550, y: 682, w: 120, h: 18, color: '#ffffff' },
   ];
