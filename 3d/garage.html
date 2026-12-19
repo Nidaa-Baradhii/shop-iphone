@@ -94,16 +94,15 @@ const LOFTS = {
   // Nidaa's photos 19 Dec: the upper floor's front edge is the display board (لوحة العرض); the stairs land on it at the back-left
   g1: [{ x: 130, y: 0, w: 870, h: 475, top: 2.4, wood: true, name: 'التدخيتي · Upper floor' },
        { x: 0, y: 0, w: 130, h: 230, top: 2.4, wood: true, name: '' }],
-  // Nidaa 19 Dec: the door is in the back-left corner beside B; from the left wall the stairs climb toward the middle, up to the raised part
-  g3: [{ x: 300, y: 330, w: 360, h: 215, top: 2.0, name: 'الطابق العالي · Raised part' }],
+  // Nidaa 19 Dec: no stairs upstairs; the door is in the front-left corner, by the pipe stand
+  g3: [],
 };
 const LOFT_T = 0.1;
 // ready points of view (map units; eye at 1.6 m): stand at (x,y), look toward (lx,ly)
 const VIEWS = { g3: [
-  { name: '🚪 From the door · من الباب', short: '🚪 من الباب', x: 90, y: 110, lx: 800, ly: 450 },
+  { name: '🚪 From the door · من الباب', short: '🚪 من الباب', x: 90, y: 560, lx: 800, ly: 150 },
   { name: '🪟 The windows · الشبابيك', short: '🪟 الشبابيك', x: 500, y: 420, lx: 500, ly: 760, lh: 1.4 },
   { name: '⬆ Middle · النص', short: '⬆ النص', x: 780, y: 470, lx: 300, ly: 60 },
-  { name: '🪜 Stairs · الدرج', short: '🪜 الدرج', x: 60, y: 520, lx: 300, ly: 390, lh: 1.4 },
 ], g1: [
   { name: '🚪 From the door · من الباب', short: '🚪 من الباب', x: 840, y: 650, lx: 420, ly: 150 },
   { name: '🧰 Display board · لوحة العرض', short: '🧰 لوحة العرض', x: 480, y: 660, lx: 520, ly: 455, lh: 3.0 },
@@ -130,13 +129,12 @@ const VIEWS = { g3: [
 // with the pipe stand behind them, grey metal shelves of drain fittings, a ladder to a raised part, tiled roof
 const UPSTAIRS_DEFAULT = [
   { kind: 'shelf', letter: 'P', name: 'ستاند القساطل · Pipe stand', x: 250, y: 560, w: 500, h: 80, color: '#16a34a', levels: 4 },
-  { kind: 'shelf', letter: 'A', name: 'رفوف الحيط الخلفي', x: 80, y: 10, w: 540, h: 50, color: '#0f766e', levels: 5 },
+  { kind: 'shelf', letter: 'A', name: 'رفوف الحيط الخلفي', x: 20, y: 10, w: 600, h: 50, color: '#0f766e', levels: 5 },
   { kind: 'shelf', letter: 'B', name: 'رفوف الحيط الشمال', x: 10, y: 80, w: 50, h: 200, color: '#15803d', levels: 5 },
   { kind: 'shelf', letter: 'C', name: 'رفوف الحيط اليمين', x: 940, y: 280, w: 50, h: 300, color: '#9f1239', levels: 5 },
   { kind: 'shelf', letter: 'D', name: 'ستاند النص', x: 300, y: 200, w: 360, h: 55, color: '#b45309', levels: 5 },
   { kind: 'shelf', letter: 'E', name: 'ستاند النص', x: 300, y: 260, w: 360, h: 55, color: '#db2777', levels: 5 },
-  { kind: 'stairs', name: 'الدرج · Stairs', x: 20, y: 360, w: 280, h: 65 },
-  { kind: 'door', name: 'الباب · Door', x: 0, y: 2, w: 14, h: 76, color: '#ffffff' },
+  { kind: 'door', name: 'الباب · Door', x: 0, y: 600, w: 14, h: 85, color: '#ffffff' },
   { kind: 'door', name: 'شباك · Window', x: 330, y: 682, w: 120, h: 18, color: '#ffffff' },
   { kind: 'door', name: 'شباك · Window', x: 550, y: 682, w: 120, h: 18, color: '#ffffff' },
 ];
@@ -894,15 +892,15 @@ function build(gid) {
   const pw = buildPegWalls(g); if (pw) world.add(pw);
   // fluorescent tubes on the ceiling / under the upper floor, and their light
   const tubeMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fffaf0', emissiveIntensity: 2.2 });
-  const lights = [];
+  const lights = [], tubes = new THREE.Group();   // tubes hide with the ceiling in the view from above
   for (let ix = 0; ix < Math.max(1, Math.round(RW / 3.5)); ix++) for (let iz = 0; iz < Math.max(1, Math.round(RD / 3.5)); iz++) {
     const px = -RW / 2 + RW * (ix + 0.5) / Math.max(1, Math.round(RW / 3.5)), pz = -RD / 2 + RD * (iz + 0.5) / Math.max(1, Math.round(RD / 3.5));
     const lo = loftOver({ x: (px / S) + ROOM.x + ROOM.w / 2 - 1, y: (pz / S) + ROOM.y + ROOM.h / 2 - 1, w: 2, h: 2 }), y = (lo || WALL_H) - 0.06;
-    const t = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.09), tubeMat); t.position.set(px, y, pz); world.add(t);
+    const t = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.09), tubeMat); t.position.set(px, y, pz); tubes.add(t);
     lights.push([px, y - 0.2, pz]);
   }
   for (const [px, py, pz] of lights.filter((_, i) => i % 3 === 0).slice(0, 4)) { const pl = new THREE.PointLight('#fff6e8', 5, 7, 1.6); pl.position.set(px, py, pz); world.add(pl); }
-  frontGrp = buildFront(g); frontGrp.visible = mode === 'walk'; world.add(frontGrp);
+  frontGrp = buildFront(g); frontGrp.add(tubes); frontGrp.visible = mode === 'walk'; world.add(frontGrp);
   const street = buildStreet(); street.position.y = (FRONT[g.id] && FRONT[g.id].streetY) || 0; world.add(street);
   const roof = buildRoof(g); if (roof) { frontGrp.add(roof); }
   const FRONT_SET = new Set(frontOpenings(g).map((o) => o.src).filter(Boolean));
