@@ -26,7 +26,7 @@ OCR_EXE = os.path.join(ROOT, "ocr", "tesseract.exe" if os.name == "nt" else "tes
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 PORT = int(os.environ.get("SHOP_PORT", "8080"))
 KEEP_BACKUPS = 2  # Nidaa: keep the newest copy and one before it, nothing more
-VERSION = 35  # the screens check this, so they can ask for a restart after an update
+VERSION = 36  # the screens check this, so they can ask for a restart after an update
 
 LOCK = threading.Lock()  # one write at a time
 TOKENS = set()  # opened Profile sessions (kept in memory only)
@@ -234,6 +234,7 @@ def init():
     if not DEVICE.get("fresh") and (fresh or con.execute("SELECT count(*) FROM items").fetchone()[0] == 0):
         load_seed(con)
     fix_map_g1_counter(con)
+    fix_map_g1_stairs(con)
     # Nidaa, 18 Dec: a category for the Harden brand (different kinds of items, one brand)
     if not con.execute("SELECT 1 FROM categories WHERE code='HRD'").fetchone() and con.execute("SELECT count(*) FROM categories").fetchone()[0]:
         con.execute("INSERT INTO categories VALUES ('HRD','Harden (brand)','هاردن Harden')")
@@ -280,6 +281,38 @@ def fix_map_g1_counter(con):
                     x["nofloor"] = True
             con.execute("INSERT OR REPLACE INTO settings VALUES ('shop_map',?)", (json.dumps(m, ensure_ascii=False),))
     con.execute("INSERT OR REPLACE INTO settings VALUES ('fix_g1_counter_1218','done')")
+    con.commit()
+
+
+def fix_map_g1_stairs(con):
+    """Nidaa, 19 Dec (photos): in Garage 1 the stairs run along the left wall from the front up to the
+    upper floor at the back; تحت الدرج stands UNDER the stairs and ورا الدرج BEHIND them (not to their right).
+    Runs once and only moves shapes that still have those names; the map keeps its format."""
+    if con.execute("SELECT 1 FROM settings WHERE key='fix_g1_stairs_1219'").fetchone():
+        return
+    r = con.execute("SELECT value FROM settings WHERE key='shop_map'").fetchone()
+    if r:
+        try:
+            m = json.loads(r[0])
+        except ValueError:
+            m = None
+        shapes = None
+        if isinstance(m, dict) and isinstance(m.get("maps"), list):
+            g1 = next((g for g in m["maps"] if g.get("id") == "g1"), None)
+            shapes = g1.get("shapes") if g1 else None
+        elif isinstance(m, dict):
+            shapes = m.get("shapes")
+        if isinstance(shapes, list):
+            for x in shapes:
+                name = x.get("name") or ""
+                if x.get("kind") == "stairs":
+                    x.update(x=18, y=230, w=110, h=290)
+                elif x.get("kind") == "shelf" and "تحت الدرج" in name:
+                    x.update(x=18, y=230, w=110, h=100)
+                elif x.get("kind") == "shelf" and "ورا الدرج" in name:
+                    x.update(x=18, y=80, w=110, h=150)
+            con.execute("INSERT OR REPLACE INTO settings VALUES ('shop_map',?)", (json.dumps(m, ensure_ascii=False),))
+    con.execute("INSERT OR REPLACE INTO settings VALUES ('fix_g1_stairs_1219','done')")
     con.commit()
 
 
