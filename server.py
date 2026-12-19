@@ -26,7 +26,7 @@ OCR_EXE = os.path.join(ROOT, "ocr", "tesseract.exe" if os.name == "nt" else "tes
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 PORT = int(os.environ.get("SHOP_PORT", "8080"))
 KEEP_BACKUPS = 2  # Nidaa: keep the newest copy and one before it, nothing more
-VERSION = 37  # the screens check this, so they can ask for a restart after an update
+VERSION = 38  # the screens check this, so they can ask for a restart after an update
 
 LOCK = threading.Lock()  # one write at a time
 TOKENS = set()  # opened Profile sessions (kept in memory only)
@@ -236,6 +236,7 @@ def init():
     fix_map_g1_counter(con)
     fix_map_g1_stairs(con)
     fix_map_g1_stand(con)
+    fix_map_g1_board(con)
     # Nidaa, 18 Dec: a category for the Harden brand (different kinds of items, one brand)
     if not con.execute("SELECT 1 FROM categories WHERE code='HRD'").fetchone() and con.execute("SELECT count(*) FROM categories").fetchone()[0]:
         con.execute("INSERT INTO categories VALUES ('HRD','Harden (brand)','هاردن Harden')")
@@ -342,6 +343,34 @@ def fix_map_g1_stand(con):
                     x["h"] = max(150, min(bottom, 435) - 170)
             con.execute("INSERT OR REPLACE INTO settings VALUES ('shop_map',?)", (json.dumps(m, ensure_ascii=False),))
     con.execute("INSERT OR REPLACE INTO settings VALUES ('fix_g1_stand_1219','done')")
+    con.commit()
+
+
+def fix_map_g1_board(con):
+    """Nidaa, 19 Dec: Garage 1's display board (لوحة العرض) continues left to the corner of the upper floor
+    by the stairs. Runs once."""
+    if con.execute("SELECT 1 FROM settings WHERE key='fix_g1_board_1219'").fetchone():
+        return
+    r = con.execute("SELECT value FROM settings WHERE key='shop_map'").fetchone()
+    if r:
+        try:
+            m = json.loads(r[0])
+        except ValueError:
+            m = None
+        shapes = None
+        if isinstance(m, dict) and isinstance(m.get("maps"), list):
+            g1 = next((g for g in m["maps"] if g.get("id") == "g1"), None)
+            shapes = g1.get("shapes") if g1 else None
+        elif isinstance(m, dict):
+            shapes = m.get("shapes")
+        if isinstance(shapes, list):
+            for x in shapes:
+                if x.get("kind") == "shelf" and "لوحة العرض" in (x.get("name") or "") and (x.get("x") or 0) > 130:
+                    right = (x.get("x") or 0) + (x.get("w") or 0)
+                    x["x"] = 130
+                    x["w"] = max(100, right - 130)
+            con.execute("INSERT OR REPLACE INTO settings VALUES ('shop_map',?)", (json.dumps(m, ensure_ascii=False),))
+    con.execute("INSERT OR REPLACE INTO settings VALUES ('fix_g1_board_1219','done')")
     con.commit()
 
 

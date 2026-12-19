@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const V = document.getElementById('view');
-  const APP_VERSION = 37;
+  const APP_VERSION = 38;
   let pinTok = null;
   const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const RESTART = 'The program was updated. Close the black window and double-click "Start shop" again. · سكّر الشاشة السودا وشغّل البرنامج من جديد';
@@ -1276,6 +1276,19 @@
   { kind: 'door', name: 'شباك إزاز · Window', x: 305, y: 682, w: 305, h: 18, color: '#ffffff' },
   { kind: 'door', name: 'باب إزاز · Glass door', x: 610, y: 682, w: 135, h: 18, color: '#ffffff' },
   ];
+  // the store upstairs over both garages (Nidaa's video, 19 Dec): a third place to put items
+  const UPSTAIRS_DEFAULT = [
+    { kind: 'shelf', letter: 'P', name: 'ستاند القساطل · Pipe stand', x: 250, y: 560, w: 500, h: 80, color: '#16a34a', levels: 4 },
+    { kind: 'shelf', letter: 'A', name: 'رفوف الحيط الخلفي', x: 20, y: 10, w: 600, h: 50, color: '#0f766e', levels: 5 },
+    { kind: 'shelf', letter: 'B', name: 'رفوف الحيط الشمال', x: 10, y: 80, w: 50, h: 200, color: '#15803d', levels: 5 },
+    { kind: 'shelf', letter: 'C', name: 'رفوف الحيط اليمين', x: 940, y: 280, w: 50, h: 300, color: '#9f1239', levels: 5 },
+    { kind: 'shelf', letter: 'D', name: 'ستاند النص', x: 300, y: 200, w: 360, h: 55, color: '#b45309', levels: 5 },
+    { kind: 'shelf', letter: 'E', name: 'ستاند النص', x: 300, y: 260, w: 360, h: 55, color: '#db2777', levels: 5 },
+    { kind: 'stairs', name: 'سلم · Ladder', x: 870, y: 260, w: 60, h: 110 },
+    { kind: 'door', name: 'الباب · Door', x: 0, y: 330, w: 14, h: 100, color: '#ffffff' },
+    { kind: 'door', name: 'شباك · Window', x: 330, y: 682, w: 120, h: 18, color: '#ffffff' },
+    { kind: 'door', name: 'شباك · Window', x: 550, y: 682, w: 120, h: 18, color: '#ffffff' },
+  ];
   const AR_NUM = (n) => String(n); // Nidaa: all numbers in 1 2 3, also next to Arabic words
   const garageName = (n) => 'Garage ' + n + ' · الكاراج ' + AR_NUM(n);
   // maps = [{id:'g1', name, shapes}, ...]; an old single map becomes Garage 1
@@ -1285,6 +1298,7 @@
     else if (m && Array.isArray(m.shapes) && m.shapes.length) maps = [{ id: 'g1', name: garageName(1), shapes: m.shapes }];
     if (!maps.length) maps = [{ id: 'g1', name: garageName(1), shapes: JSON.parse(JSON.stringify(MAP_DEFAULT)) }];
     if (maps.length === 1 && !(m && m.maps)) maps.push({ id: 'g2', name: garageName(2), shapes: JSON.parse(JSON.stringify(GARAGE2_DEFAULT)) });
+    if (!maps.some((g) => g.id === 'g3')) maps.push({ id: 'g3', name: 'Upstairs · الطابق الفوق', shapes: JSON.parse(JSON.stringify(UPSTAIRS_DEFAULT)) });
     return maps;
   }
   async function viewMap() {

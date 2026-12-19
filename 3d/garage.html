@@ -92,10 +92,16 @@ const LOFTS = {
   // Nidaa's photos 19 Dec: the upper floor's front edge is the display board (لوحة العرض); the stairs land on it at the back-left
   g1: [{ x: 130, y: 0, w: 870, h: 475, top: 2.4, wood: true, name: 'التدخيتي · Upper floor' },
        { x: 0, y: 0, w: 130, h: 230, top: 2.4, wood: true, name: '' }],
+  g3: [{ x: 640, y: 0, w: 360, h: 255, top: 2.0, name: 'الطابق العالي · Raised part' }],
 };
 const LOFT_T = 0.1;
 // ready points of view (map units; eye at 1.6 m): stand at (x,y), look toward (lx,ly)
-const VIEWS = { g1: [
+const VIEWS = { g3: [
+  { name: '🚪 From the door · من الباب', short: '🚪 من الباب', x: 90, y: 380, lx: 800, ly: 300 },
+  { name: '🪟 The windows · الشبابيك', short: '🪟 الشبابيك', x: 500, y: 420, lx: 500, ly: 760, lh: 1.4 },
+  { name: '⬆ Middle · النص', short: '⬆ النص', x: 780, y: 470, lx: 300, ly: 60 },
+  { name: '🪜 Ladder · السلم', short: '🪜 السلم', x: 780, y: 420, lx: 900, ly: 150, lh: 2.0 },
+], g1: [
   { name: '🚪 From the door · من الباب', short: '🚪 من الباب', x: 840, y: 650, lx: 420, ly: 150 },
   { name: '🧰 Display board · لوحة العرض', short: '🧰 لوحة العرض', x: 480, y: 660, lx: 520, ly: 455, lh: 3.0 },
   { name: '🪜 The stairs · الدرج', short: '🪜 الدرج', x: 102, y: 600, lx: 70, ly: 90 },
@@ -103,8 +109,8 @@ const VIEWS = { g1: [
   { name: '⬅ Behind the stand · ورا الستاند', short: '⬅ ورا الستاند', x: 820, y: 120, lx: 150, ly: 120 },
   { name: '⬇ From the back · من ورا', short: '⬇ من ورا', x: 820, y: 120, lx: 450, ly: 700 },
   { name: '🪟 Looking out · لبرا', short: '🪟 لبرا', x: 830, y: 520, lx: 480, ly: 760 },
+  { name: '🏪 Outside · من برا', short: '🏪 من برا', x: 560, y: 1420, lx: 560, ly: 700, lh: 2.2 },
 ], g2: [
-  { name: '🪟 Looking out · لبرا', short: '🪟 لبرا', x: 627, y: 330, lx: 480, ly: 950 },
   { name: '🚪 From the door · من الباب', short: '🚪 من الباب', x: 655, y: 640, lx: 470, ly: 120 },
   { name: '⬆ Left corridor · ممر الشمال', short: '⬆ ممر الشمال', x: 370, y: 650, lx: 370, ly: 0 },
   { name: '⬇ Left corridor from the back · الشمال من ورا', short: '⬇ الشمال من ورا', x: 370, y: 110, lx: 370, ly: 700 },
@@ -112,8 +118,25 @@ const VIEWS = { g1: [
   { name: '⬇ Right corridor from the back · اليمين من ورا', short: '⬇ اليمين من ورا', x: 627, y: 110, lx: 627, ly: 700 },
   { name: '⬅ Back corridor · الممر الخلفي (A)', short: '⬅ الممر الخلفي A', x: 700, y: 110, lx: 250, ly: 110 },
   { name: '➡ Back corridor · الممر الخلفي (F)', short: '➡ الممر الخلفي F', x: 300, y: 110, lx: 750, ly: 110 },
+  { name: '🪟 Looking out · لبرا', short: '🪟 لبرا', x: 627, y: 330, lx: 480, ly: 950 },
+  { name: '🏪 Outside · من برا', short: '🏪 من برا', x: 500, y: 1300, lx: 500, ly: 700, lh: 2.0 },
   { name: '🚪 Door to Garage 1 · باب الكاراج 1', short: '🚪 باب الكاراج 1', x: 370, y: 520, lx: 250, ly: 430 },
 ] };
+
+// the store upstairs, over both garages (Nidaa's video and photo, 19 Dec): door on the left, two windows to the road
+// with the pipe stand behind them, grey metal shelves of drain fittings, a ladder to a raised part, tiled roof
+const UPSTAIRS_DEFAULT = [
+  { kind: 'shelf', letter: 'P', name: 'ستاند القساطل · Pipe stand', x: 250, y: 560, w: 500, h: 80, color: '#16a34a', levels: 4 },
+  { kind: 'shelf', letter: 'A', name: 'رفوف الحيط الخلفي', x: 20, y: 10, w: 600, h: 50, color: '#0f766e', levels: 5 },
+  { kind: 'shelf', letter: 'B', name: 'رفوف الحيط الشمال', x: 10, y: 80, w: 50, h: 200, color: '#15803d', levels: 5 },
+  { kind: 'shelf', letter: 'C', name: 'رفوف الحيط اليمين', x: 940, y: 280, w: 50, h: 300, color: '#9f1239', levels: 5 },
+  { kind: 'shelf', letter: 'D', name: 'ستاند النص', x: 300, y: 200, w: 360, h: 55, color: '#b45309', levels: 5 },
+  { kind: 'shelf', letter: 'E', name: 'ستاند النص', x: 300, y: 260, w: 360, h: 55, color: '#db2777', levels: 5 },
+  { kind: 'stairs', name: 'سلم · Ladder', x: 870, y: 260, w: 60, h: 110 },
+  { kind: 'door', name: 'الباب · Door', x: 0, y: 330, w: 14, h: 100, color: '#ffffff' },
+  { kind: 'door', name: 'شباك · Window', x: 330, y: 682, w: 120, h: 18, color: '#ffffff' },
+  { kind: 'door', name: 'شباك · Window', x: 550, y: 682, w: 120, h: 18, color: '#ffffff' },
+];
 function mapsFrom(m) {
   if (m && Array.isArray(m.maps)) return m.maps;
   if (m && Array.isArray(m.shapes)) return [{ id: 'g1', name: 'Garage 1 · الكاراج 1', shapes: m.shapes }];
@@ -150,6 +173,7 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 1.2; controls.maxDistance = 30; controls.enabled = false;
 scene.add(new THREE.HemisphereLight('#ffffff', '#8a7a66', 1.1));
 const sun = new THREE.DirectionalLight('#ffffff', 1.3); sun.position.set(4, 9, 6); sun.castShadow = true;
+const fill = new THREE.DirectionalLight('#ffffff', 0.55); fill.position.set(-3, 6, 25); scene.add(fill);
 sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); scene.add(sun);
 
 let lofts = [], loftSeeThrough = false;
@@ -198,7 +222,7 @@ function itemsOn(g, letter) {
 
 
 // Garage 1 look (from the video): cream uprights with wooden boards, and pegboards full of hanging tools
-const STYLE = { g1: { wood: true, wallH: 4.6, upOnLoft: /لوحة العرض/, pegWalls: [
+const STYLE = { g3: { wallH: 2.7, ridge: 4.3, block: true }, g1: { wood: true, wallH: 4.6, upOnLoft: /لوحة العرض/, pegWalls: [
   { wall: 'left', from: 230, to: 640, y0: 0.5, y1: 2.35, sign: 'BELLOTA' },
 ] } };
 // the display board stands ON the upper floor's front edge, from its floor up toward the ceiling (Nidaa, 19 Dec)
@@ -299,6 +323,14 @@ function buildShelf(g, s) {
       sg.position.set(alongX ? long * 0.12 : 0.03, H - 0.2, alongX ? 0.03 : long * 0.12); if (!alongX) sg.rotation.y = Math.PI / 2; grp.add(sg);
     }
     if (up) for (let t = -long / 2 + 0.25; t < long / 2 - 0.2; t += 0.42) { const c = ['#e8541c', '#2b2b2b', '#d9b98a'][Math.round(t * 7 + 50) % 3]; const bx = box(alongX ? 0.38 : 0.25, 0.26, alongX ? 0.25 : 0.38, c, { shadow: false }); bx.position.set(alongX ? t : 0, 0.13, alongX ? 0 : t); grp.add(bx); }
+  }
+  if (/قساطل|pipe/i.test(s.name || '')) { // long pipes lying on each level of the pipe stand
+    const cols = ['#16a34a', '#9ca3af', '#ea580c', '#f4f4f4', '#4b5563', '#15803d'];
+    for (let L = 1; L <= levels; L++) for (let k = 0; k < 6; k++) {
+      const r = 0.025 + (k % 3) * 0.012, p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, long * 0.98, 10), new THREE.MeshStandardMaterial({ color: cols[(k + L) % cols.length], roughness: 0.5 }));
+      p.rotation[alongX ? 'z' : 'x'] = Math.PI / 2; const off = -deep / 2 + 0.06 + (deep - 0.12) * k / 5;
+      p.position.set(alongX ? 0 : off, L * lh - 0.012 + r + (k % 2) * 0.05, alongX ? off : 0); grp.add(p);
+    }
   }
   const its = itemsOn(g, s.letter);
   const planks = [];
@@ -461,7 +493,7 @@ function buildLoft(L) {
   return grp;
 }
 function buildDoor(s) {
-  if (/Garage 1|كاراج ١|كاراج 1/i.test(s.name || '')) return buildInnerDoor(s);
+  if (/Garage 1|كاراج ١|كاراج 1/i.test(s.name || '') || s.w < s.h) return buildInnerDoor(s);
   if (/إزاز|ازاز|glass|window/i.test(s.name || '')) return buildGlass(s);
   // a garage roller door: ribbed panel standing on the wall line, lifted a little so you can see in
   const grp = new THREE.Group(), w = s.w * S, d = s.h * S, along = w >= d, len = along ? w : d;
@@ -482,10 +514,36 @@ function buildDoor(s) {
 // ---------- the front wall (glass door, windows, roller shutter) and the street outside ----------
 // Garage 1 from Nidaa's video: glass front with the entrance door in it, white frames. Garage 2 from the photos:
 // a glass door with a diagonal bar on the left, a big window on the right, dark frames, roller shutter above.
+// From Nidaa's photo of the shop from the road (19 Dec): white aluminium frames, silver roller shutters rolled up,
+// Garage 1 = white wall on the left, a narrow window, the sliding glass doors, a narrow window, then the wall with a
+// HARDEN poster; Garage 2 = big window full of hanging tools and the glass door on the right. One orange sign
+// "THE TOOLS DEPOT" runs over both garages ("THE TOOLS" over Garage 1, "DEPOT" over Garage 2).
 const FRONT = {
-  g1: { frame: '#f2f2f2', extra: [{ kind: 'window', x: 120, w: 265 }, { kind: 'window', x: 565, w: 425 }] },
-  g2: { frame: '#34383e', diag: true, extra: [] },
+  g1: { frame: '#f2f2f2', slide: true, extra: [{ kind: 'window', x: 295, w: 90 }, { kind: 'window', x: 565, w: 75 }],
+        sign: 'THE TOOLS', logo: 'left', poster: { x: 820, w: 150 } },
+  g2: { frame: '#f2f2f2', diag: true, extra: [], sign: 'DEPOT', logo: 'right' },
+  g3: { frame: '#f2f2f2', small: true, sill: 1.0, top: 2.1, extra: [], streetY: -3.4 },
 };
+let frontDoors = [];
+function signTex(text, logo) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), h = 160, f = '900 118px "Arial Black", Impact, Arial, sans-serif';
+  x.font = f; const tw = Math.ceil(x.measureText(text).width), lw = logo ? h + 30 : 0;
+  c.width = tw + lw + 60; c.height = h; x.fillStyle = '#f7f5f0'; x.fillRect(0, 0, c.width, h);
+  x.font = f; x.fillStyle = '#e0602c'; x.textBaseline = 'middle';
+  x.fillText(text, (logo === 'left' ? lw : 0) + 30, h / 2 + 6);
+  if (logo) { const lx = logo === 'left' ? 10 : c.width - h - 10; x.fillStyle = '#e0602c'; x.fillRect(lx, 8, h - 16, h - 16); x.fillStyle = '#f7f5f0'; x.fillRect(lx + 16, 24, h - 48, h - 48);
+    x.save(); x.translate(lx + h / 2 - 8, h / 2); x.rotate(0.35); x.fillStyle = '#e0602c'; x.font = '900 22px Arial'; x.textAlign = 'center'; x.fillText('THE', 0, -26); x.fillText('TOOLS', 0, 0); x.fillText('DEPOT', 0, 26); x.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { t, aspect: c.width / h };
+}
+function posterTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#1f2a44'; x.fillRect(0, 0, 256, 90); x.fillStyle = '#e8541c'; x.font = '900 42px Arial'; x.textAlign = 'center'; x.fillText('HARDEN', 140, 52);
+  x.fillStyle = '#fff'; x.font = '700 13px Arial'; x.fillText('PROFESSIONAL POWER & HAND TOOLS', 128, 78);
+  x.fillStyle = '#e8541c'; x.fillRect(0, 90, 256, 422);
+  for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#26272b' : '#f4f4f2'; x.fillRect(14 + (i % 2) * 118, 104 + Math.floor(i / 2) * 200, 110, 190);
+    x.fillStyle = '#d9381e'; for (let k = 0; k < 5; k++) x.fillRect(30 + (i % 2) * 118 + k * 15, 140 + Math.floor(i / 2) * 200 + (k % 2) * 30, 9, 90); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 const GLASS_TOP = 2.3, SHUTTER_H = 0.45;
 let frontGrp = null;
 function frontOpenings(g) {
@@ -504,18 +562,59 @@ function slatTex(c1, c2, n) {
   for (let i = 0; i < n; i++) { x.fillStyle = i % 2 ? c1 : c2; x.fillRect(0, i * 64 / n, 8, 64 / n); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+function blockMat(rep) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#b9b3a6'; x.fillRect(0, 0, 256, 128); x.strokeStyle = '#8f897d'; x.lineWidth = 3;
+  for (let r = 0; r < 4; r++) { const y = r * 32; x.beginPath(); x.moveTo(0, y); x.lineTo(256, y); x.stroke(); for (let k = 0; k < 5; k++) { const xx = k * 64 + (r % 2) * 32; x.beginPath(); x.moveTo(xx, y); x.lineTo(xx, y + 32); x.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep || 3, rep ? rep / 2 : 1.5);
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 1, side: THREE.DoubleSide });
+}
+function buildRoof(g) { // gable roof: ridge from the road to the back, red tiles on wooden rafters seen from inside
+  const st = STYLE[g.id];
+  if (!st || !st.ridge) { // flat white ceiling (hidden in the view from above)
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w * S, ROOM.h * S), new THREE.MeshStandardMaterial({ color: '#ebe8e2', roughness: 1, side: THREE.DoubleSide }));
+    c.rotation.x = Math.PI / 2; c.position.y = WALL_H; return c;
+  }
+  const grp = new THREE.Group(), RW = ROOM.w * S, RD = ROOM.h * S, rise = st.ridge - WALL_H, half = RW / 2, L = Math.hypot(half, rise), ang = Math.atan2(rise, half);
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#9b4a2c'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#a9583a' : '#8c4126'; x.fillRect(0, i * 16, 128, 9); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(RD / 1.2, L / 0.6);
+  const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 1, side: THREE.DoubleSide });
+  for (const sd of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(RD, L), mat); p.rotation.order = 'YXZ'; p.rotation.y = Math.PI / 2; p.rotation.x = -sd * (Math.PI / 2 - ang);
+    p.position.set(sd * half / 2, WALL_H + rise / 2, 0); grp.add(p);
+    for (let z = -RD / 2 + 0.3; z < RD / 2; z += 0.6) { const r = box(L, 0.1, 0.06, '#6b4a2e', { shadow: false }); r.position.set(sd * half / 2, WALL_H + rise / 2 - 0.06, z); r.rotation.z = sd * -ang; r.rotation.z = sd > 0 ? -ang : ang; grp.add(r); }
+  }
+  const ridge = box(0.14, 0.18, RD, '#5a3d25', { shadow: false }); ridge.position.set(0, st.ridge - 0.12, 0); grp.add(ridge);
+  const tri = new THREE.Shape(); tri.moveTo(-half, 0); tri.lineTo(half, 0); tri.lineTo(0, rise); tri.lineTo(-half, 0);
+  for (const zz of [-RD / 2, RD / 2]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(tri), blockMat(4)); m.position.set(0, WALL_H, zz); grp.add(m); }
+  return grp;
+}
 function buildFront(g) {
   const cfg = FRONT[g.id] || { frame: '#f2f2f2' }, RW = ROOM.w * S, RD = ROOM.h * S, z = RD / 2, T = 0.14;
-  const grp = new THREE.Group(), ops = frontOpenings(g);
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#ece6dc', roughness: 1 });
+  const grp = new THREE.Group(), ops = frontOpenings(g); frontDoors = [];
+  const wallMat = STYLE[g.id] && STYLE[g.id].block ? blockMat() : new THREE.MeshStandardMaterial({ color: '#ece6dc', roughness: 1 });
   const wall = (x0, x1, y0, y1) => { if (x1 - x0 < 0.01) return; const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, T), wallMat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); m.receiveShadow = true; grp.add(m); };
+  if (cfg.small) { // small windows with bars (upstairs), wall around them, the gable triangle above
+    let at2 = -RW / 2;
+    for (const o of ops) { const x0 = X(o.x), x1 = X(o.x + o.w), w = x1 - x0, cx = (x0 + x1) / 2;
+      wall(at2, x0, 0, WALL_H); wall(x0, x1, 0, cfg.sill); wall(x0, x1, cfg.top, WALL_H); at2 = x1;
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(w, cfg.top - cfg.sill), new THREE.MeshStandardMaterial({ color: '#dfeef6', transparent: true, opacity: 0.18, depthWrite: false })); gl.position.set(cx, (cfg.sill + cfg.top) / 2, z); grp.add(gl);
+      const fb = (bw, bh, x, y) => { const m = box(bw, bh, 0.08, cfg.frame, { shadow: false }); m.position.set(x, y, z); grp.add(m); };
+      fb(w, 0.06, cx, cfg.sill); fb(w, 0.06, cx, cfg.top); fb(0.06, cfg.top - cfg.sill, x0, (cfg.sill + cfg.top) / 2); fb(0.06, cfg.top - cfg.sill, x1, (cfg.sill + cfg.top) / 2); fb(0.05, cfg.top - cfg.sill, cx, (cfg.sill + cfg.top) / 2);
+      for (let k = 1; k < 7; k++) { const b = box(0.02, cfg.top - cfg.sill, 0.02, '#e5e5e5', { shadow: false }); b.position.set(x0 + w * k / 7, (cfg.sill + cfg.top) / 2, z + 0.06); grp.add(b); }
+      const lab = label(o.name || 'شباك', { bg: 'rgba(14,116,144,.8)', size: 34 }); lab.position.set(cx, cfg.top + 0.25, z - 0.25); grp.add(lab);
+    }
+    wall(at2, RW / 2, 0, WALL_H);
+    return grp;
+  }
   let at = -RW / 2;
   for (const o of ops) { const x0 = X(o.x), x1 = X(o.x + o.w); wall(at, x0, 0, WALL_H); at = Math.max(at, x1); }
   wall(at, RW / 2, 0, WALL_H);
   if (ops.length) {
     const ox0 = X(ops[0].x), ox1 = X(ops[ops.length - 1].x + ops[ops.length - 1].w), ow = ox1 - ox0;
     // roller shutter: rolled up, its dark slats show as a band over the glass, a box above it, wall to the ceiling
-    const tex = slatTex('#2a2d33', '#3c4048', 16); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 1);
+    const tex = slatTex('#a9aeb4', '#c3c7cc', 16); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 1);
     const sh = new THREE.Mesh(new THREE.BoxGeometry(ow, SHUTTER_H, 0.06), new THREE.MeshStandardMaterial({ map: tex, metalness: 0.4, roughness: 0.5 }));
     sh.position.set((ox0 + ox1) / 2, GLASS_TOP + SHUTTER_H / 2, z - 0.02); grp.add(sh);
     const rail = box(ow, 0.05, 0.1, '#202328', { shadow: false }); rail.position.set((ox0 + ox1) / 2, GLASS_TOP + 0.02, z - 0.03); grp.add(rail);
@@ -538,16 +637,33 @@ function buildFront(g) {
       for (let i = 1; i < n; i++) bar(0.06, GLASS_TOP, x0 + w * i / n, GLASS_TOP / 2);
     } else {
       // glass door: frame, handle, and (Garage 2) the diagonal bar seen in the photos
-      bar(w, 0.12, cx, 1.0);
-      const h = box(0.03, 0.35, 0.05, '#c0c4c9', { shadow: false, metal: 0.8, rough: 0.3 }); h.position.set(x1 - 0.14, 1.05, z - 0.06); grp.add(h);
+      if (cfg.slide) { bar(0.08, GLASS_TOP, cx, GLASS_TOP / 2); for (const sx of [-1, 1]) { const h = box(0.03, 0.4, 0.05, '#c0c4c9', { shadow: false, metal: 0.8, rough: 0.3 }); h.position.set(cx + sx * 0.1, 1.05, z - 0.06); grp.add(h); } }
+      else { bar(w, 0.12, cx, 1.0); const h = box(0.03, 0.35, 0.05, '#c0c4c9', { shadow: false, metal: 0.8, rough: 0.3 }); h.position.set(x1 - 0.14, 1.05, z - 0.06); grp.add(h); }
       if (cfg.diag) {
         const dx = w - 0.12, dy = GLASS_TOP - 0.15, L = Math.hypot(dx, dy);
         const d = box(L, 0.06, 0.05, '#1f2226', { shadow: false }); d.position.set(cx, 0.07 + dy / 2, z - 0.05); d.rotation.z = Math.atan2(dy, dx); grp.add(d);   // seen from inside: high on the left, low on the right
       }
     }
+    if (o.kind === 'door') frontDoors.push({ x0, x1 });
     const nm = o.name || (o.kind === 'window' ? 'شباك · Window' : 'باب · Door');
     const lab = label(nm, { bg: 'rgba(14,116,144,.8)', size: 34 }); lab.position.set(cx, 1.7, z - 0.25); grp.add(lab);
   }
+  // seen from the road: the shop sign over the glass, a HARDEN poster, the white slab above
+  const out = z + T / 2 + 0.01;
+  if (cfg.sign && ops.length) {
+    const { t, aspect } = signTex(cfg.sign, cfg.logo), sh = 0.75, sw = sh * aspect;
+    const ox0 = X(ops[0].x), ox1 = X(ops[ops.length - 1].x + ops[ops.length - 1].w);
+    const sx = cfg.logo === 'left' ? Math.min(ox1, RW / 2 - 0.2) - sw / 2 : Math.max(ox0, -RW / 2 + 0.2) + sw / 2;
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
+    sg.position.set(cfg.logo === 'left' ? Math.max(sx, -RW / 2 + sw / 2) : Math.min(sx, RW / 2 - sw / 2), GLASS_TOP + SHUTTER_H + 0.55, out + 0.02); grp.add(sg);
+  }
+  if (cfg.poster) {
+    const pw = cfg.poster.w * S, ph = pw * 2;
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(pw, Math.min(ph, GLASS_TOP + 0.2)), new THREE.MeshStandardMaterial({ map: posterTex(), roughness: 0.8 }));
+    p.position.set(X(cfg.poster.x + cfg.poster.w / 2), 0.3 + Math.min(ph, GLASS_TOP + 0.2) / 2, out + 0.02); grp.add(p);
+  }
+  const slab = box(RW + 0.4, 0.3, 1.3, '#efede8', { shadow: false }); slab.position.set(0, Math.max(GLASS_TOP + SHUTTER_H + 1.25, WALL_H - 0.6), z + 0.65); grp.add(slab);
+  const step = box(RW, 0.1, 0.5, '#d9d6cf', { shadow: false }); step.position.set(0, 0.05, z + 0.3); grp.add(step);
   return grp;
 }
 // the street outside the front, as in the photos: pavement, road, parked cars, a stone wall, houses with red roofs, trees, the hill
@@ -585,7 +701,7 @@ function makeCar(color) {
   for (const sx of [-0.6, 0.6]) { const l = box(0.3, 0.12, 0.04, '#f1f5f9', { shadow: false }); l.position.set(sx, 0.65, 2.16); g.add(l); }
   return g;
 }
-function buildStreet() {
+function buildStreet(forShop) {
   const grp = new THREE.Group(), RW = ROOM.w * S, z0 = ROOM.h * S / 2, W = Math.max(60, RW + 40);
   const flat = (w, d, color, y, zc, x = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, zc); m.receiveShadow = true; grp.add(m); return m; };
   flat(W, 1.8, '#c9c4ba', 0.12, z0 + 0.9);                 // pavement in front of the shop
@@ -594,6 +710,7 @@ function buildStreet() {
   for (let x = -W / 2; x < W / 2; x += 6) flat(2.5, 0.14, '#d9d9d2', 0.01, z0 + 5.8, x);
   flat(W, 2.5, '#b8b09e', 0.05, z0 + 11);                   // far pavement
   // stone wall along the far side of the road, with bushes and trees behind it
+  if (!forShop) {
   const stone = new THREE.MeshStandardMaterial({ color: '#d9c9a6', roughness: 1 });
   const sw = new THREE.Mesh(new THREE.BoxGeometry(W, 1.1, 0.4), stone); sw.position.set(0, 0.55, z0 + 12.4); grp.add(sw);
   const cap = box(W, 0.08, 0.5, '#efe6d2', { shadow: false }); cap.position.set(0, 1.14, z0 + 12.4); grp.add(cap);
@@ -619,16 +736,84 @@ function buildStreet() {
     const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4), roofMat); roof.rotation.y = Math.PI / 4; roof.scale.set(hw + 0.6, 2.2, hd + 0.6); roof.position.set(hx, base + h + 1.1, z0 + hz); grp.add(roof);
     const pl = box(hw + 0.4, base + 0.5, hd + 0.4, '#d3c29f', { shadow: false }); pl.position.set(hx, (base + 0.5) / 2 - 0.25, z0 + hz); grp.add(pl);
   }
+  }
   // the hill with more houses, painted far away
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(160, 40), new THREE.MeshBasicMaterial({ map: farTex() })); far.position.set(0, 16, z0 + 60); far.rotation.y = Math.PI; grp.add(far);
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(160, 40), new THREE.MeshBasicMaterial({ map: farTex() })); far.position.set(0, 16, z0 + 60); far.rotation.y = Math.PI; if (forShop) { far.position.set(0, 12, -40); far.rotation.y = 0; } grp.add(far);
   // parked cars like in the photos: dark blue in front of the window, silver behind it, a red one across the road
-  const c1 = makeCar('#34425e'); c1.rotation.y = Math.PI / 2 - 0.25; c1.position.set(X(450), 0, z0 + 4.0); grp.add(c1);
+  const c1 = makeCar('#34425e'); c1.rotation.y = Math.PI / 2 - 0.25; c1.position.set(RW / 2 + 3, 0, z0 + 4.0); grp.add(c1);
   const c2 = makeCar('#a9adb2'); c2.rotation.y = Math.PI / 2; c2.position.set(X(450) - 5, 0, z0 + 8.6); grp.add(c2);
   const c3 = makeCar('#c0262d'); c3.rotation.y = Math.PI / 2; c3.position.set(X(650) + 5, 0, z0 + 9); grp.add(c3);
   return grp;
 }
 
+// ---------- the whole shop from the road (start screen): press a garage's front to go in ----------
+function facadeTex() {
+  const W = 2496, H = 576, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const m = (v) => v * 160, Y = (v) => H - v * 160;   // 1 m = 160 px; y measured from the ground
+  x.fillStyle = '#f6f5f2'; x.fillRect(0, 0, W, H);
+  const glass = (x0, x1, door) => { // glass with tools showing behind it, white frames
+    x.fillStyle = '#3a4048'; x.fillRect(m(x0), Y(2.3), m(x1 - x0), m(2.25));
+    let sd = Math.round(x0 * 97); const rnd = () => ((sd = (sd * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < (x1 - x0) * 40; i++) { x.fillStyle = ['#e8541c', '#c62828', '#d9d9d9', '#f08a24', '#1f1f1f'][Math.floor(rnd() * 5)]; x.fillRect(m(x0) + rnd() * m(x1 - x0), Y(2.2) + rnd() * m(1.9), 6 + rnd() * 10, 10 + rnd() * 16); }
+    x.strokeStyle = '#ffffff'; x.lineWidth = 9; x.strokeRect(m(x0), Y(2.3), m(x1 - x0), m(2.25));
+    if (door) { x.beginPath(); x.moveTo(m((x0 + x1) / 2), Y(2.3)); x.lineTo(m((x0 + x1) / 2), Y(0.05)); x.stroke(); }
+    x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.moveTo(m(x0), Y(2.3)); x.lineTo(m(x0) + 60, Y(2.3)); x.lineTo(m(x0), Y(1.6)); x.fill();
+  };
+  const shutter = (x0, x1) => { for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? '#c3c7cc' : '#a9aeb4'; x.fillRect(m(x0), Y(2.75) + i * 7.2, m(x1 - x0), 7.2); } };
+  // Garage 1 (0-10 m): wall, small window, sliding glass doors, small window; Garage 2 (10.6-15.6 m): big window + glass door
+  glass(2.95, 3.85); glass(3.85, 5.65, true); glass(5.65, 6.4); shutter(2.95, 6.4);
+  glass(11.15, 14.2); glass(14.2, 15.55, true); shutter(11.15, 15.55);
+  x.fillStyle = '#4b5056'; x.fillRect(m(1.3), Y(2.0), m(0.5), m(0.4));                 // small vent window
+  const poster = (x0, w) => { x.fillStyle = '#1f2a44'; x.fillRect(m(x0), Y(2.55), m(w), m(0.45)); x.fillStyle = '#e8541c'; x.fillRect(m(x0), Y(2.1), m(w), m(1.75)); x.fillStyle = '#e8541c'; x.font = '900 46px Arial'; x.textAlign = 'center'; x.fillText('HARDEN', m(x0 + w / 2), Y(2.22)); };
+  poster(9.0, 1.3); poster(0.2, 1.0);
+  // the sign over both garages
+  x.font = '900 150px "Arial Black", Impact, Arial'; x.fillStyle = '#e0602c'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('THE TOOLS  DEPOT', m(9.4), Y(3.2));
+  for (const lx of [m(3.0), m(15.4) - 110]) { x.fillRect(lx, Y(3.55), 110, 110); x.fillStyle = '#f6f5f2'; x.fillRect(lx + 14, Y(3.55) + 14, 82, 82); x.fillStyle = '#e0602c'; }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function buildShop() {
+  if (world) scene.remove(world);
+  GOODS.length = 0; world = new THREE.Group(); pickables = []; shelfObjs = {}; selected = null; lofts = []; frontGrp = null;
+  current = { id: 'shop', shapes: [] }; WALL_H = 3.6;
+  ROOM = { x: 0, y: 0, w: 1560, h: 0 };
+  const BW = 15.6, D = 8, GH = 3.6, UH = 2.8, white = '#f3f2ee';
+  const bld = new THREE.Group(); world.add(bld);
+  const body = box(BW, GH, D, white, { rough: 1 }); body.position.set(0, GH / 2, -D / 2); bld.add(body);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(BW, GH), new THREE.MeshStandardMaterial({ map: facadeTex(), roughness: 0.9 })); face.position.set(0, GH / 2, 0.01); bld.add(face);
+  const slab = box(BW + 0.4, 0.3, 1.3, '#efede8'); slab.position.set(0, GH + 0.1, 0.4); bld.add(slab);
+  // the store upstairs: white walls, two windows with bars to the road, door on the left, tiled gable roof
+  const up = box(BW - 1.2, UH, D - 1.0, white, { rough: 1 }); up.position.set(0.3, GH + 0.25 + UH / 2, -D / 2 - 0.3); bld.add(up);
+  const zf = -0.8;
+  for (const wx of [1.6, 4.4]) { const w = box(1.2, 1.2, 0.06, '#3d4650', { shadow: false }); w.position.set(wx, GH + 1.6, zf + 0.03); bld.add(w);
+    for (let k = 0; k < 7; k++) { const b = box(0.03, 1.2, 0.05, '#ffffff', { shadow: false }); b.position.set(wx - 0.6 + 1.2 * k / 6, GH + 1.6, zf + 0.07); bld.add(b); } }
+  const ud = box(0.06, 2.0, 1.0, '#8b5e34'); ud.position.set(-BW / 2 + 0.6 - 0.03, GH + 0.25 + 1.0, -2.6); bld.add(ud);
+  const tri = new THREE.Shape(), hw = (BW - 1.2) / 2, rise = 1.9; tri.moveTo(-hw, 0); tri.lineTo(hw, 0); tri.lineTo(0, rise); tri.lineTo(-hw, 0);
+  const gab = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ color: white, roughness: 1, side: THREE.DoubleSide })); gab.position.set(0.3, GH + 0.25 + UH, zf); bld.add(gab);
+  const L = Math.hypot(hw, rise), ang = Math.atan2(rise, hw), roofMat = new THREE.MeshStandardMaterial({ color: '#a8492c', roughness: 0.9, side: THREE.DoubleSide });
+  for (const sd of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(L + 0.4, 0.08, D - 0.4), roofMat); r.position.set(0.3 + sd * hw / 2, GH + 0.25 + UH + rise / 2, -D / 2 - 0.3); r.rotation.z = -sd * ang; bld.add(r); }
+  // press areas + big labels
+  const area = (id, x0, x1, y0, y1, z, text) => {
+    const h = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.6), new THREE.MeshBasicMaterial({ visible: false })); h.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); h.userData = { enter: id }; world.add(h);
+    const lab = label(text, { bg: 'rgba(29,63,143,.92)', size: 60, scale: 0.009 }); lab.position.set((x0 + x1) / 2, y0 + (y1 - y0) * 0.55, z + 0.8); lab.userData.enter = id; world.add(lab);
+  };
+  if (MAPS.some((g) => g.id === 'g1')) area('g1', -BW / 2, -BW / 2 + 10, 0, GH, 0.3, '👆 Garage 1 · الكاراج 1');
+  if (MAPS.some((g) => g.id === 'g2')) area('g2', -BW / 2 + 10.6, BW / 2, 0, GH, 0.3, '👆 Garage 2 · الكاراج 2');
+  if (MAPS.some((g) => g.id === 'g3')) area('g3', -hw + 0.3, hw + 0.3, GH + 0.3, GH + UH + rise, zf + 0.3, '👆 Upstairs · الطابق الفوق');
+  const street = buildStreet(true); street.position.z = 0.1; world.add(street);
+  scene.add(world);
+  document.querySelectorAll('[data-g]').forEach((b) => b.classList.toggle('on', b.dataset.g === 'shop'));
+  $('views').innerHTML = MAPS.map((g) => '<button class="btn" type="button" data-go="' + esc(g.id) + '">🏠 ' + esc(g.name) + '</button>').join('');
+  for (const id of ['vwalk', 'vtop', 'vloft', 'joy']) $(id).style.display = 'none';
+  closePanel();
+  setMode('top'); controls.enabled = true; fly = null;
+  const far = camera.aspect < 1 ? 16 : 19;
+  controls.target.set(0, 3.2, -1); camera.position.set(-2, 3.0, far);
+  $('joy').style.display = 'none';
+}
 function build(gid) {
+  if (gid === 'shop') return buildShop();
+  for (const id of ['vwalk', 'vtop']) $(id).style.display = '';
   if (world) scene.remove(world);
   GOODS.length = 0; world = new THREE.Group(); pickables = []; shelfObjs = {}; selected = null;
   const g = MAPS.find((m) => m.id === gid) || MAPS[0];
@@ -646,12 +831,14 @@ function build(gid) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), new THREE.MeshStandardMaterial({ color: '#b9b4aa', roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; world.add(floor);
   const grid = new THREE.GridHelper(Math.max(RW, RD), Math.round(Math.max(RW, RD) * 2), '#a49f95', '#aca79d'); grid.scale.set(RW / Math.max(RW, RD), 1, RD / Math.max(RW, RD)); grid.position.y = 0.002; world.add(grid);
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#f1ece4', roughness: 1, side: THREE.DoubleSide });
+  const wallMat = STYLE[g.id] && STYLE[g.id].block ? blockMat() : new THREE.MeshStandardMaterial({ color: '#f1ece4', roughness: 1, side: THREE.DoubleSide });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(RW, WALL_H), wallMat); back.position.set(0, WALL_H / 2, -RD / 2); world.add(back);
   const left = new THREE.Mesh(new THREE.PlaneGeometry(RD, WALL_H), wallMat); left.rotation.y = Math.PI / 2; left.position.set(-RW / 2, WALL_H / 2, 0); world.add(left);
   const right = left.clone(); right.position.x = RW / 2; world.add(right);
   const pw = buildPegWalls(g); if (pw) world.add(pw);
-  frontGrp = buildFront(g); frontGrp.visible = mode === 'walk'; world.add(frontGrp); world.add(buildStreet());
+  frontGrp = buildFront(g); frontGrp.visible = mode === 'walk'; world.add(frontGrp);
+  const street = buildStreet(); street.position.y = (FRONT[g.id] && FRONT[g.id].streetY) || 0; world.add(street);
+  const roof = buildRoof(g); if (roof) { frontGrp.add(roof); }
   const FRONT_SET = new Set(frontOpenings(g).map((o) => o.src).filter(Boolean));
   lofts = (LOFTS[g.id] || []).map((L) => { const o = buildLoft(L); world.add(o); return o; });
   $('vloft').style.display = lofts.length ? '' : 'none';
@@ -683,8 +870,14 @@ let walkTo = null;    // pressing the floor: walk there
 const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 function blocked(x, z) {
-  const RW = ROOM.w * S, RD = ROOM.h * S;
-  if (x < -RW / 2 + R_BODY || x > RW / 2 - R_BODY || z < -RD / 2 + R_BODY || z > RD / 2 - R_BODY) return true;
+  const RW = ROOM.w * S, RD = ROOM.h * S, zf = RD / 2;
+  const inDoor = () => frontDoors.some((d) => x > d.x0 + R_BODY && x < d.x1 - R_BODY);
+  if (z > zf) { // outside on the pavement / road: through a door only
+    if ((z < zf + 0.3 && !inDoor()) || z > zf + 9 || Math.abs(x) > RW / 2 + 6) return true;
+    return false;
+  }
+  if (x < -RW / 2 + R_BODY || x > RW / 2 - R_BODY || z < -RD / 2 + R_BODY) return true;
+  if (z > zf - R_BODY && !inDoor()) return true;
   for (const s of BLOCK) {
     const x0 = X(s.x), x1 = X(s.x + s.w), z0 = Z(s.y), z1 = Z(s.y + s.h);
     if (x > x0 - R_BODY && x < x1 + R_BODY && z > z0 - R_BODY && z < z1 + R_BODY) return true;
@@ -781,7 +974,7 @@ function pick(cx, cy) {
   const r = canvas.getBoundingClientRect();
   ptr.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ptr, camera);
-  return ray.intersectObjects(world.children, true).filter((h) => h.object.visible !== false && !(h.object.material && h.object.material.visible === false && !h.object.userData.shelf));
+  return ray.intersectObjects(world.children, true).filter((h) => h.object.visible !== false && !(h.object.material && h.object.material.visible === false && !h.object.userData.shelf && !h.object.userData.enter));
 }
 canvas.addEventListener('pointerdown', (e) => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -810,6 +1003,8 @@ function endPointer(e) {
   if (!st || st.moved || performance.now() - st.t > 600) return;
   // a press (not a drag): a shelf opens, the floor = walk there
   const hits = pick(e.clientX, e.clientY);
+  const en = hits.find((h) => h.object.userData.enter);
+  if (en) { build(en.object.userData.enter); return; }
   const sh = hits.find((h) => h.object.userData.shelf);
   const first = hits[0];
   if (sh && (!first || first.distance >= sh.distance - 0.05 || first.object.userData.shelf)) { openShelf(sh.object.userData.shelf, sh.object.userData.level ?? null, sh.object.userData.item); return; }
@@ -913,7 +1108,7 @@ $('res').addEventListener('click', (e) => {
   if (!current || current.id !== p.g) build(p.g);
   setTimeout(() => openShelf(p.letter, p.level, it.id), 50);
 });
-$('views').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) goView(Number(b.dataset.view)); });
+$('views').addEventListener('click', (e) => { const go = e.target.closest('[data-go]'); if (go) { build(go.dataset.go); return; } const b = e.target.closest('[data-view]'); if (b) goView(Number(b.dataset.view)); });
 $('vtop').onclick = () => view('top'); $('vwalk').onclick = () => view('walk'); $('vloft').onclick = () => setLoft(!loftSeeThrough);
 $('hclose').onclick = () => { $('help').style.display = 'none'; try { localStorage.setItem('g3dHelp', '1'); } catch (e) { /* ignore */ } };
 try { if (localStorage.getItem('g3dHelp')) $('help').style.display = 'none'; } catch (e) { /* ignore */ }
@@ -942,8 +1137,8 @@ function loop(t) {
   }
   if (world && t - (lastLod || 0) > 300) { lastLod = t; const wp = new THREE.Vector3(), far = mode === 'walk' ? 7 : 14;
     for (const b of GOODS) { b.getWorldPosition(wp); b.visible = wp.distanceTo(camera.position) < far; } }
-  if (world) { const wp = new THREE.Vector3(), narrow = 1;
-    world.traverse((o) => { if (o.isSprite) { o.getWorldPosition(wp); const d = wp.distanceTo(camera.position); o.visible = d > 0.9;
+  if (world) { const wp = new THREE.Vector3(), narrow = 1, outside = mode === 'walk' && camera.position.z > ROOM.h * S / 2;
+    world.traverse((o) => { if (o.isSprite) { o.getWorldPosition(wp); const d = wp.distanceTo(camera.position); o.visible = d > 0.9 && !outside;
       const f = narrow * Math.max(0.45, Math.min(1, d / 6)); o.scale.set(o.userData.base.x * f, o.userData.base.y * f, 1); } }); }
   renderer.render(scene, camera);
 }
@@ -954,12 +1149,13 @@ function loop(t) {
     const [m, b] = await Promise.all([get('map'), get('boot')]);
     MAPS = mapsFrom(m.map);
     if (!MAPS.some((g) => g.id === 'g2')) MAPS.push({ id: 'g2', name: 'Garage 2 · الكاراج 2', shapes: GARAGE2_DEFAULT });
+    if (!MAPS.some((g) => g.id === 'g3')) MAPS.push({ id: 'g3', name: 'Upstairs · الطابق الفوق', shapes: UPSTAIRS_DEFAULT });
     ITEMS = b.items.map((it) => Object.assign(it, { h: norm([it.name, it.en, it.code, it.brand].join(' ')) }));
     if (!MAPS.length) { $('msg').textContent = 'No map saved yet. Make it in the program: Stock → Shop map. · ما في خريطة'; return; }
-    $('gbtns').innerHTML = MAPS.map((g) => '<button class="btn" type="button" data-g="' + esc(g.id) + '">🏠 ' + esc(String(g.name).split(' · ')[0]) + '</button>').join(' ');
+    $('gbtns').innerHTML = '<button class="btn" type="button" data-g="shop">🏪 <span class="wide">The shop · </span>المحل</button> ' + MAPS.map((g) => '<button class="btn" type="button" data-g="' + esc(g.id) + '">🏠 ' + esc(String(g.name).split(' · ')[0]) + '</button>').join(' ');
     $('gbtns').onclick = (e) => { const x = e.target.closest('[data-g]'); if (x) build(x.dataset.g); };
     $('msg').remove(); resize();
-    const want = new URLSearchParams(location.search).get('g') || (MAPS.find((g) => g.id === 'g2') ? 'g2' : MAPS[0].id);
+    const want = new URLSearchParams(location.search).get('g') || 'shop';   // Nidaa: open on the shop seen from the road
     build(want); requestAnimationFrame(loop);
     const qs = new URLSearchParams(location.search), sl = qs.get('s');
     if (sl && shelfObjs[sl]) { const lv = qs.get('l'); setTimeout(() => openShelf(sl, lv === null || lv === '' ? null : Number(lv), Number(qs.get('i')) || null), 300); }
