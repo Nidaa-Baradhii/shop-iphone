@@ -4,7 +4,17 @@ window.IPHONE = (function () {
   'use strict';
   const BASE = new URL('.', document.currentScript.src).href;  // the app's folder (this page may be in 3d/)
   const RO = !/\/3d\//.test(location.pathname) ? '' : '?ro=1';  // the 3D page only reads
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE }).catch(() => {});
+  // Updates: look for a new version each time the app opens or comes back, and reload once when it is in.
+  if ('serviceWorker' in navigator) {
+    const hadSW = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE, updateViaCache: 'none' }).then((reg) => {
+      const check = () => { if (navigator.onLine !== false) reg.update().catch(() => {}); };
+      check();
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    }).catch(() => {});
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   const w = new Worker(BASE + 'worker.js' + RO, { type: 'module' });
   let n = 0;
