@@ -321,20 +321,23 @@ function buildShelf(g, s) {
   const w = s.w * S, d = s.h * S, levels = Number(s.levels) || 6;
   const up = upOnLoft(g, s), base = up ? loftOver(s) + 0.05 : 0;
   const roof = up ? WALL_H - 0.15 - base + 0.0001 : Math.min(loftOver(s) || 99, underStairs(s) || 99), cab = /خزانة|cabinet/i.test(s.name || '');
-  const lh = cab ? 0.28 : roof < 50 ? Math.min(LEVEL_H, (roof - 0.12) / (levels + 0.35)) : LEVEL_H;
+  const ctr = /كونتوار|counter/i.test(s.name || '');   // the shop counter: a solid black block (Nidaa)
+  const lh = ctr ? 1.0 : cab ? 0.28 : roof < 50 ? Math.min(LEVEL_H, (roof - 0.12) / (levels + 0.35)) : LEVEL_H;
   const H = roof < 50 ? Math.min((levels + 0.6) * lh, roof - 0.02) : (levels + 0.6) * lh;
   const deep = Math.min(w, d), long = Math.max(w, d), alongX = w >= d;
-  const wood = !cab && STYLE[g] && STYLE[g].wood;
+  const wood = !cab && !ctr && STYLE[g] && STYLE[g].wood;
+  if (ctr) { const b = box(w, 0.96, d, '#17191c', { rough: 0.45, metal: 0.1 }); b.position.y = 0.48; b.userData = { shelf: s.letter }; grp.add(b);
+    const k = box(w - 0.04, 0.08, d - 0.04, '#0c0d0f', { rough: 0.6 }); k.position.y = 0.04; grp.add(k); }
   const upMat = cab ? () => new THREE.MeshStandardMaterial({ color: '#1b1d21', roughness: 0.6 }) : wood ? () => new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.8 }) : () => { const t = holeTex.clone(); t.needsUpdate = true; t.repeat.set(1, H / 0.12); return new THREE.MeshStandardMaterial({ color: '#ffffff', map: t, metalness: 0.3, roughness: 0.55 }); };
   const upright = (sz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sz, H, sz), upMat()); m.castShadow = true; m.receiveShadow = true; m.userData = { shelf: s.letter }; return m; };
   // uprights
-  if (!up) for (const ix of [-1, 1]) for (const iz of [-1, 1]) {
+  if (!up && !ctr) for (const ix of [-1, 1]) for (const iz of [-1, 1]) {
     const p = upright(0.05);
     p.position.set(ix * (w / 2 - 0.03), H / 2, iz * (d / 2 - 0.03)); grp.add(p);
   }
   // middle uprights for long shelves
   const bays = Math.max(1, Math.round(long / 1.2));
-  if (!up) for (let b = 1; b < bays; b++) for (const iz of [-1, 1]) {
+  if (!up && !ctr) for (let b = 1; b < bays; b++) for (const iz of [-1, 1]) {
     const t = -long / 2 + (long * b) / bays;
     const p = upright(0.045);
     if (alongX) p.position.set(t, H / 2, iz * (d / 2 - 0.03)); else p.position.set(iz * (w / 2 - 0.03), H / 2, t);
@@ -381,7 +384,7 @@ function buildShelf(g, s) {
   const planks = [];
   for (let L = 1; L <= levels; L++) {
     const y = L * lh - 0.03;
-    const pl = up ? (alongX ? box(w - 0.02, 0.025, 0.05, '#c62828') : box(0.05, 0.025, d - 0.02, '#c62828')) : box(w - 0.02, wood ? 0.03 : 0.035, d - 0.02, cab ? '#2a2d33' : wood ? (L % 2 ? '#ffffff' : '#f2ece4') : '#ffffff', { rough: wood ? 0.75 : 0.5, metal: wood ? 0 : 0.35, map: cab ? null : wood ? surf('wood', Math.max(1, long / 1.2), 1) : surf('steel', Math.max(1, long / 1), 1) });
+    const pl = up ? (alongX ? box(w - 0.02, 0.025, 0.05, '#c62828') : box(0.05, 0.025, d - 0.02, '#c62828')) : box(w - 0.02, wood ? 0.03 : 0.035, d - 0.02, cab || ctr ? '#111214' : wood ? (L % 2 ? '#ffffff' : '#f2ece4') : '#ffffff', { rough: wood ? 0.75 : 0.5, metal: wood ? 0 : 0.35, map: cab || ctr ? null : wood ? surf('wood', Math.max(1, long / 1.2), 1) : surf('steel', Math.max(1, long / 1), 1) });
     pl.position.y = y; pl.userData = { shelf: s.letter, level: L }; grp.add(pl); planks[L] = pl;
   }
   // floor zone (level 0): a thin mat
@@ -849,7 +852,7 @@ function buildShop() {
   // press areas + big labels
   const area = (id, x0, x1, y0, y1, z, text) => {
     const h = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.6), new THREE.MeshBasicMaterial({ visible: false })); h.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); h.userData = { enter: id }; world.add(h);
-    const lab = label(text, { bg: 'rgba(29,63,143,.92)', size: 60, scale: 0.009, strong: true }); lab.position.set((x0 + x1) / 2, y0 + (y1 - y0) * 0.55, z + 0.8); lab.userData.enter = id; world.add(lab);
+    // no labels on the fronts: pressing the front itself goes in (Nidaa, 19 Dec)
   };
   if (MAPS.some((g) => g.id === 'g1')) area('g1', -BW / 2, -BW / 2 + 10, 0, GH, 0.3, '👆 Garage 1 · الكاراج 1');
   if (MAPS.some((g) => g.id === 'g2')) area('g2', -BW / 2 + 10.6, BW / 2, 0, GH, 0.3, '👆 Garage 2 · الكاراج 2');
