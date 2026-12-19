@@ -1273,8 +1273,8 @@
     { kind: 'shelf', letter: 'D', name: 'ستاند النص', x: 500, y: 170, w: 55, h: 280, color: '#b45309', levels: 5 },
     { kind: 'shelf', letter: 'K', name: 'خزانة القطع', x: 690, y: 505, w: 60, h: 170, color: '#14212b', levels: 4 },
     { kind: 'door', name: 'باب للكاراج 1', x: 250, y: 393, w: 14, h: 92, color: '#ffffff' },
-  { kind: 'door', name: 'واجهة إزاز · Glass front', x: 305, y: 682, w: 255, h: 18, color: '#ffffff' },
-  { kind: 'door', name: 'باب الكاراج', x: 565, y: 682, w: 180, h: 18, color: '#ffffff' },
+  { kind: 'door', name: 'شباك إزاز · Window', x: 305, y: 682, w: 305, h: 18, color: '#ffffff' },
+  { kind: 'door', name: 'باب إزاز · Glass door', x: 610, y: 682, w: 135, h: 18, color: '#ffffff' },
   ];
   const AR_NUM = (n) => String(n); // Nidaa: all numbers in 1 2 3, also next to Arabic words
   const garageName = (n) => 'Garage ' + n + ' · الكاراج ' + AR_NUM(n);
