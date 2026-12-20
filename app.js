@@ -840,23 +840,34 @@
     const pays = c.events.filter((e) => e.type === 'payment');
     const t = { USD: 0, LBP: 0 };
     let n = 0;
-    const rowsH = invs.map((e) => {
+    // returns (مرتجع) are not shown as lines: each item shows what is left after its returns, and fully returned items are left out (Nidaa)
+    const groups = new Map();
+    for (const e of invs) {
       const sg = e.type === 'sale' ? 1 : -1;
-      return e.lines.map((l) => {
-        const tot = sg * (Number(l.qty) || 0) * (Number(l.price) || 0);
-        t[l.currency === 'LBP' ? 'LBP' : 'USD'] += tot; n++;
-        return '<tr><td><bdi>' + esc(l.name) + '</bdi>' + (sg < 0 ? ' <b>(مرتجع)</b>' : '') + '</td><td>' + esc(l.notes || '') + '</td>' +
-          '<td class="num" dir="ltr">' + money(l.price, l.currency) + '</td><td class="num" dir="ltr">' + (sg < 0 ? '−' : '') + qtyTxt(l.qty) + '</td><td class="num" dir="ltr">' + money(tot, l.currency) + '</td></tr>';
-      }).join('');
+      for (const l of e.lines) {
+        const key = (l.item_id || l.name) + '|' + (l.currency === 'LBP' ? 'LBP' : 'USD');
+        const g = groups.get(key) || { name: l.name, notes: l.notes || '', currency: l.currency === 'LBP' ? 'LBP' : 'USD', qty: 0, amt: 0, price: l.price };
+        g.qty += sg * (Number(l.qty) || 0); g.amt += sg * (Number(l.qty) || 0) * (Number(l.price) || 0);
+        if (sg > 0) g.price = l.price;
+        groups.set(key, g);
+      }
+    }
+    const kept = [...groups.values()].filter((g) => g.qty > 0.0001);
+    for (const g of groups.values()) t[g.currency] += g.amt;
+    n = kept.length;
+    const rowsH = kept.map((g) => {
+      const unit = Math.abs(g.amt - g.qty * g.price) < 0.005 ? g.price : g.amt / g.qty;
+      return '<tr><td><bdi>' + esc(g.name) + '</bdi></td><td>' + esc(g.notes) + '</td>' +
+        '<td class="num" dir="ltr">' + money(unit, g.currency) + '</td><td class="num" dir="ltr">' + qtyTxt(g.qty) + '</td><td class="num" dir="ltr">' + money(g.amt, g.currency) + '</td></tr>';
     }).join('');
-    const notes = invs.filter((e) => (e.note || '').trim()).map((e) => '<div>فاتورة <span dir="ltr">#' + e.id + '</span>: ' + esc(e.note) + '</div>').join('');
+    const notes = invs.filter((e) => e.type === 'sale' && (e.note || '').trim()).map((e) => '<div>فاتورة <span dir="ltr">#' + e.id + '</span>: ' + esc(e.note) + '</div>').join('');
     const pu = pays.filter((p) => p.currency === 'USD').reduce((a, p) => a + p.amount, 0), pl = pays.filter((p) => p.currency !== 'USD').reduce((a, p) => a + p.amount, 0);
     // a paid invoice was settled by its own payment: when the paid invoices are not shown, leave those payments out too
     let shu = pu, shl = pl;
     if (!all) for (const e of c.events) if (e.type === 'sale' && e.paid_date) { shu -= e.total_usd || 0; shl -= e.total_lbp || 0; }
     shu = Math.max(0, Math.round(shu * 100) / 100); shl = Math.max(0, Math.round(shl));
     const today = new Date().toLocaleDateString('en-GB');
-    const nos = invs.map((e) => '#' + e.id).join(' ');
+    const nos = invs.filter((e) => e.type === 'sale').map((e) => '#' + e.id).join(' ');
     const shop = S.settings.shop_name_ar || S.settings.shop_name || '';
     V.innerHTML = '<div class="row noprint" style="gap:10px;flex-wrap:wrap"><a class="btn" href="#cust-' + c.id + '">← ' + esc(c.name) + '</a><span class="grow"></span>' +
       '<label class="row" style="gap:8px;font-size:18px"><input type="checkbox" id="cpa"' + (all ? ' checked' : '') + ' style="width:26px;height:26px"> حط كمان الفواتير المدفوعة</label>' +

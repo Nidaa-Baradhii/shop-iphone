@@ -1,5 +1,5 @@
 // Keeps every file of the iPhone app on the phone, so it opens with no internet.
-const CACHE = 'shop-iphone-968e7b293e';
+const CACHE = 'shop-iphone-cac3e9bfd0';
 const FILES = ["3d/OrbitControls.js", "3d/RoomEnvironment.js", "3d/RoundedBoxGeometry.js", "3d/garage.html", "3d/items3d.js", "3d/three-LICENSE.txt", "3d/three.module.min.js", "app.js", "apple-touch-icon.png", "cairo-ar.woff2", "cairo-lat.woff2", "icon-192.png", "icon-512.png", "icon.svg", "index.html", "iphone.js", "iphone_glue.py", "logo.svg", "manifest.webmanifest", "pyodide/pyodide-lock.json", "pyodide/pyodide.asm.mjs", "pyodide/pyodide.asm.wasm", "pyodide/pyodide.js", "pyodide/pyodide.mjs", "pyodide/python_stdlib.zip", "server.py", "style.css", "worker.js", "./"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
