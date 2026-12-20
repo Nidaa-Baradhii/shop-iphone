@@ -989,7 +989,8 @@ def api(method, path, body, headers=None):
             if not inv:
                 return 404, {"error": "Invoice not found"}
             inv = dict(inv)
-            inv["lines"] = rows(con.execute("SELECT * FROM invoice_lines WHERE invoice_id=?", (inv["id"],)))
+            inv["lines"] = rows(con.execute("SELECT l.*, COALESCE(i.notes,'') AS notes FROM invoice_lines l"
+                                            " LEFT JOIN items i ON i.id=l.item_id WHERE l.invoice_id=?", (inv["id"],)))
             return inv
         if method == "GET" and parts == ["stock"]:
             return rows(con.execute(

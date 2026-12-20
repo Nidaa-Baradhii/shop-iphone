@@ -551,7 +551,29 @@
       '<p class="muted">' + esc(i.date) + (i.customer ? ' · ' + esc(i.customer) : '') + (i.note ? ' · ' + esc(i.note) : '') + '</p>' +
       '<div class="scroll"><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead><tbody>' +
       i.lines.map((l) => '<tr><td><a href="#item-' + l.item_id + '" dir="rtl">' + esc(l.name) + '</a></td><td class="num">' + qtyTxt(l.qty) + '</td><td class="num">' + money(l.price, l.currency) + '</td><td class="num">' + money(l.qty * l.price, l.currency) + '</td></tr>').join('') +
-      '</tbody></table></div><div class="totals"><div class="big">' + money(i.total_usd, 'USD') + (i.total_lbp ? ' + ' + money(i.total_lbp, 'LBP') : '') + '</div></div>';
+      '</tbody></table></div><div class="totals"><div class="big">' + money(i.total_usd, 'USD') + (i.total_lbp ? ' + ' + money(i.total_lbp, 'LBP') : '') + '</div></div>' +
+      '<div class="row noprint" style="gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center"><label class="row" style="gap:8px;font-size:18px">تاريخ الفاتورة<input type="text" id="ipd" dir="ltr" value="' + esc(((i.paid_date || i.date || '').slice(0, 10)).split('-').reverse().join('/')) + '" style="width:150px;font-size:20px"></label>' +
+      '<button class="btn big primary" id="ipr" type="button">🖨 اطبع الفاتورة أو نزّل PDF</button></div>';
+    document.getElementById('ipr').onclick = () => {
+      const sg = i.kind === 'sale' ? 1 : -1;
+      const owing = i.pay === 'credit' && !i.paid_date && sg > 0;
+      const tot = balTxt(i.total_usd || 0, i.total_lbp || 0);
+      const doc = document.createElement('div');
+      doc.className = 'printsheet';
+      doc.innerHTML = '<div id="cpdoc" dir="rtl">' + CP_HEAD +
+        '<div class="cp-mid"><div>' + (i.customer ? '<div class="cp-lbl">الزبون</div><div class="cp-cust">' + esc(i.customer) + '</div>' : '') + '</div>' +
+        '<table class="cp-meta">' + (sg < 0 ? '<tr><th colspan="2">مرتجع</th></tr>' : '') + '<tr><th>رقم الفاتورة</th><td dir="ltr">#' + i.id + '</td></tr><tr><th>التاريخ</th><td dir="ltr">' + esc(document.getElementById('ipd').value) + '</td></tr></table></div>' +
+        '<div class="cp-box"><table class="cp-tab"><thead><tr><th>الصنف</th><th>الوصف</th><th class="num">سعر القطعة</th><th class="num">العدد</th><th class="num">المبلغ</th></tr></thead><tbody>' +
+        i.lines.map((l) => '<tr><td><bdi>' + esc(l.name) + '</bdi></td><td>' + esc(l.notes || '') + '</td><td class="num" dir="ltr">' + money(l.price, l.currency) + '</td><td class="num" dir="ltr">' + qtyTxt(l.qty) + '</td><td class="num" dir="ltr">' + money(l.qty * l.price, l.currency) + '</td></tr>').join('') +
+        '</tbody></table><div class="cp-notes">' + (i.note ? '<b><u>ملاحظات:</u></b><div>' + esc(i.note) + '</div>' : '') + '</div>' +
+        '<div class="cp-foot"><div></div><table class="cp-sum"><tr><th>المجموع</th><td dir="ltr">' + tot + '</td></tr>' +
+        '<tr><th>المدفوع</th><td dir="ltr">' + (owing ? '0' : tot) + '</td></tr><tr class="cp-due"><th>الباقي</th><td dir="ltr">' + (owing ? tot : '0') + '</td></tr></table></div></div></div>' + CP_CSS +
+        '<style>@media screen{.printsheet{display:none}}@media print{body>*:not(.printsheet){display:none!important}}</style>';
+      document.body.appendChild(doc);
+      const done = () => { doc.remove(); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      window.print();
+    };
   }
 
   async function viewInvEdit(id) {
@@ -755,7 +777,7 @@
       '<a class="btn" href="#cust-edit-' + c.id + '">Edit · تعديل</a><button class="btn" id="pr" type="button">Print · طباعة</button></div>' +
       '<a class="btn big primary noprint" href="#cust-' + c.id + '-print" style="margin-top:12px;width:100%;justify-content:center">🧾 فاتورة الدين للطباعة أو التنزيل</a>' +
       '<h1 style="margin-top:12px">' + esc(c.name) + '</h1><div class="muted">' + esc(c.phone || '') + (c.note ? ' · ' + esc(c.note) : '') + '</div>' +
-      '<div class="printonly muted small">' + esc(S.settings.shop_name || '') + ' · ' + esc(S.settings.shop_name_ar || '') + ' · Statement printed ' + new Date().toLocaleString('en-GB') + '</div>' +
+      '<div class="printonly"><img src="logo.svg" alt="THE TOOLS DEPOT" style="height:90px;display:block;margin:0 0 6px auto"></div><div class="printonly muted small">' + esc(S.settings.shop_name || '') + ' · ' + esc(S.settings.shop_name_ar || '') + ' · Statement printed ' + new Date().toLocaleString('en-GB') + '</div>' +
       '<div class="cards" style="margin-top:14px"><div class="card c1"><div>Still owes · الباقي عليه</div><div class="v">' + (owes(c) ? balTxt(c.usd, c.lbp) : '0') + '</div>' +
       '<div class="small">' + (owes(c) ? 'about ' + money(c.usd + c.lbp / rate(), 'USD') + ' in total' : 'Settled · خالص') + '</div></div>' +
       '<div class="noprint" style="display:flex;flex-direction:column;gap:10px"><button class="btn big primary" id="take" type="button">New داين invoice · فاتورة داين</button>' +
@@ -797,10 +819,22 @@
     };
   }
 
+  // printed invoices: the shop logo (THE TOOLS DEPOT, logo C, Nidaa 20 Dec) on the top right, no big title (Nidaa)
+  const CP_HEAD = '<div class="cp-top"><img class="cp-logo" src="logo.svg" alt="THE TOOLS DEPOT"></div>';
+  const CP_CSS = '<style>#cpdoc{background:#fff;color:#000;padding:22px;margin-top:10px;border:1px solid #ccc;font-size:16px}' +
+      '.cp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid #e0522a;padding-bottom:12px}.cp-logo{height:110px;max-width:65%;object-fit:contain}.cp-shop{font-size:22px;font-weight:800}.cp-title{font-size:40px;font-weight:800;letter-spacing:4px}' +
+      '.cp-mid{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:26px 0 14px}.cp-lbl{color:#555}.cp-cust{font-size:20px;font-weight:800}' +
+      '.cp-mid>div:first-child{flex:1 1 auto}.cp-meta{width:auto!important;flex:0 0 auto;border-collapse:collapse}.cp-meta th,.cp-meta td{border:0!important;white-space:nowrap}.cp-meta th{text-align:start;padding:3px 0 3px 18px}.cp-meta td{text-align:left;padding:3px 0}' +
+      '.cp-box{border:2px solid #000}.cp-tab{width:100%;border-collapse:collapse}.cp-tab th{background:#e9ecef;border-bottom:2px solid #000;padding:8px;text-align:start}.cp-tab td{padding:7px 8px;text-align:start;vertical-align:top}.cp-tab .num{text-align:left}' +
+      '.cp-notes{min-height:40px;padding:10px 8px;border-top:1px solid #000}.cp-foot{display:grid;grid-template-columns:1fr minmax(240px,45%);border-top:2px solid #000}.cp-sum{border-collapse:collapse;border-right:2px solid #000}' +
+      '.cp-sum th{text-align:start;padding:7px 10px}.cp-sum td{text-align:left;padding:7px 10px;font-weight:700}.cp-due{border-top:2px solid #000;font-size:19px}' +
+      '@media print{#cpdoc{border:0!important;padding:0!important}}</style>';
+
   // ---------- one customer's دين as one invoice, to print or save as PDF (Nidaa, 20 Dec) ----------
   async function viewCustPrint(id) {
     let c;
     try { c = await api('GET', 'customer/' + id); } catch (e) { V.innerHTML = errBox(e); return; }
+    if (ui.custPrintFor !== id) { ui.custPrintFor = id; ui.custPrintDate = ''; }
     const all = ui.custPrintAll === true;
     const invs = c.events.filter((e) => e.type !== 'payment' && (all || !(e.type === 'sale' && e.paid_date)));
     const pays = c.events.filter((e) => e.type === 'payment');
@@ -826,12 +860,13 @@
     const shop = S.settings.shop_name_ar || S.settings.shop_name || '';
     V.innerHTML = '<div class="row noprint" style="gap:10px;flex-wrap:wrap"><a class="btn" href="#cust-' + c.id + '">← ' + esc(c.name) + '</a><span class="grow"></span>' +
       '<label class="row" style="gap:8px;font-size:18px"><input type="checkbox" id="cpa"' + (all ? ' checked' : '') + ' style="width:26px;height:26px"> حط كمان الفواتير المدفوعة</label>' +
+      '<label class="row" style="gap:8px;font-size:18px">تاريخ الفاتورة (يوم الدفع)<input type="text" id="cpd" dir="ltr" value="' + esc(ui.custPrintDate || today) + '" style="width:150px;font-size:20px"></label>' +
       '<button class="btn big primary" id="cpp" type="button">🖨 اطبع أو نزّل PDF</button></div>' +
       '<p class="muted noprint" dir="rtl">للتنزيل: اكبس "اطبع أو نزّل PDF"، وبعدين اختار <b>Save as PDF</b> (عالكمبيوتر والأندرويد)، أو عالآيفون اكبس <b>مشاركة</b> ← <b>حفظ في الملفات</b>.</p>' +
       '<div id="cpdoc" dir="rtl">' +
-      '<div class="cp-top"><div><div class="cp-shop">' + esc(shop) + '</div>' + (S.settings.shop_name && S.settings.shop_name !== shop ? '<div dir="ltr" style="text-align:right">' + esc(S.settings.shop_name) + '</div>' : '') + '</div><div class="cp-title">فاتورة</div></div>' +
+      CP_HEAD +
       '<div class="cp-mid"><div><div class="cp-lbl">الزبون</div><div class="cp-cust">' + esc(c.name) + '</div>' + (c.phone ? '<div dir="ltr" style="text-align:right">' + esc(c.phone) + '</div>' : '') + (c.note ? '<div>' + esc(c.note) + '</div>' : '') + '</div>' +
-      '<table class="cp-meta"><tr><th>رقم الفاتورة</th><td dir="ltr">' + esc(nos || '—') + '</td></tr><tr><th>التاريخ</th><td dir="ltr">' + today + '</td></tr></table></div>' +
+      '<table class="cp-meta"><tr><th>رقم الفاتورة</th><td dir="ltr">' + esc(nos || '—') + '</td></tr><tr><th>التاريخ</th><td dir="ltr" id="cpdt">' + esc(ui.custPrintDate || today) + '</td></tr></table></div>' +
       '<div class="cp-box"><table class="cp-tab"><thead><tr><th>الصنف</th><th>الوصف</th><th class="num">سعر القطعة</th><th class="num">العدد</th><th class="num">المبلغ</th></tr></thead><tbody>' +
       (n ? rowsH : '<tr><td colspan="5">ما في فواتير دين</td></tr>') + '</tbody></table>' +
       '<div class="cp-notes">' + (notes ? '<b><u>ملاحظات:</u></b>' + notes : '') + '</div>' +
@@ -839,14 +874,8 @@
       '<tr><th>المجموع</th><td dir="ltr">' + balTxt(t.USD, t.LBP) + '</td></tr>' +
       '<tr><th>المدفوع</th><td dir="ltr">' + ((shu || shl) ? balTxt(shu, shl) : '0') + '</td></tr>' +
       '<tr class="cp-due"><th>الباقي عليه</th><td dir="ltr">' + (owes(c) ? balTxt(c.usd, c.lbp) : '0') + '</td></tr></table></div></div></div>' +
-      '<style>#cpdoc{background:#fff;color:#000;padding:22px;margin-top:10px;border:1px solid #ccc;font-size:16px}' +
-      '.cp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.cp-shop{font-size:22px;font-weight:800}.cp-title{font-size:40px;font-weight:800;letter-spacing:4px}' +
-      '.cp-mid{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:26px 0 14px}.cp-lbl{color:#555}.cp-cust{font-size:20px;font-weight:800}' +
-      '.cp-mid>div:first-child{flex:1 1 auto}.cp-meta{width:auto!important;flex:0 0 auto;border-collapse:collapse}.cp-meta th,.cp-meta td{border:0!important;white-space:nowrap}.cp-meta th{text-align:start;padding:3px 0 3px 18px}.cp-meta td{text-align:left;padding:3px 0}' +
-      '.cp-box{border:2px solid #000}.cp-tab{width:100%;border-collapse:collapse}.cp-tab th{background:#e9ecef;border-bottom:2px solid #000;padding:8px;text-align:start}.cp-tab td{padding:7px 8px;text-align:start;vertical-align:top}.cp-tab .num{text-align:left}' +
-      '.cp-notes{min-height:40px;padding:10px 8px;border-top:1px solid #000}.cp-foot{display:grid;grid-template-columns:1fr minmax(240px,45%);border-top:2px solid #000}.cp-sum{border-collapse:collapse;border-right:2px solid #000}' +
-      '.cp-sum th{text-align:start;padding:7px 10px}.cp-sum td{text-align:left;padding:7px 10px;font-weight:700}.cp-due{border-top:2px solid #000;font-size:19px}' +
-      '@media print{#cpdoc{border:0!important;padding:0!important}}</style>';
+      CP_CSS;
+    document.getElementById('cpd').oninput = (e) => { ui.custPrintDate = e.target.value; document.getElementById('cpdt').textContent = e.target.value; };
     document.getElementById('cpa').onchange = (e) => { ui.custPrintAll = e.target.checked; viewCustPrint(id); };
     document.getElementById('cpp').onclick = () => window.print();
   }
