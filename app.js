@@ -553,22 +553,26 @@
       i.lines.map((l) => '<tr><td><a href="#item-' + l.item_id + '" dir="rtl">' + esc(l.name) + '</a></td><td class="num">' + qtyTxt(l.qty) + '</td><td class="num">' + money(l.price, l.currency) + '</td><td class="num">' + money(l.qty * l.price, l.currency) + '</td></tr>').join('') +
       '</tbody></table></div><div class="totals"><div class="big">' + money(i.total_usd, 'USD') + (i.total_lbp ? ' + ' + money(i.total_lbp, 'LBP') : '') + '</div></div>' +
       '<div class="row noprint" style="gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center"><label class="row" style="gap:8px;font-size:18px">تاريخ الفاتورة<input type="text" id="ipd" dir="ltr" value="' + esc(((i.paid_date || i.date || '').slice(0, 10)).split('-').reverse().join('/')) + '" style="width:150px;font-size:20px"></label>' +
-      '<button class="btn big primary" id="ipr" type="button">🖨 اطبع الفاتورة أو نزّل PDF</button></div>';
-    document.getElementById('ipr').onclick = () => {
+      '<button class="btn big primary" id="ipr" type="button">🖨 اطبع الفاتورة</button>' +
+      '<button class="btn big primary" id="idl" type="button" style="background:#15803d;border-color:#15803d">⬇️ نزّل الفاتورة عالجهاز (PDF)</button></div><div id="idlmsg" class="noprint" dir="rtl" style="font-size:18px;margin-top:8px"></div>';
+    const invDoc = () => {
       const sg = i.kind === 'sale' ? 1 : -1;
       const owing = i.pay === 'credit' && !i.paid_date && sg > 0;
       const tot = balTxt(i.total_usd || 0, i.total_lbp || 0);
-      const doc = document.createElement('div');
-      doc.className = 'printsheet';
-      doc.innerHTML = '<div id="cpdoc" dir="rtl">' + CP_HEAD +
-        '<div class="cp-mid"><div>' + (i.customer ? '<div class="cp-lbl">الزبون</div><div class="cp-cust">' + esc(i.customer) + '</div>' : '') + '</div>' +
+      return '<div id="cpdoc" dir="rtl">' + CP_HEAD +
+        '<div class="cp-mid"><div>' + (i.customer ? '<div class="cp-lbl">الزبون</div><div class="cp-cust"><bdi>' + esc(i.customer) + '</bdi></div>' : '') + '</div>' +
         '<table class="cp-meta">' + (sg < 0 ? '<tr><th colspan="2">مرتجع</th></tr>' : '') + '<tr><th>رقم الفاتورة</th><td dir="ltr">#' + i.id + '</td></tr><tr><th>التاريخ</th><td dir="ltr">' + esc(document.getElementById('ipd').value) + '</td></tr></table></div>' +
         '<div class="cp-box"><table class="cp-tab"><thead><tr><th>الصنف</th><th>الوصف</th><th>ملاحظة</th><th class="num">سعر القطعة</th><th class="num">العدد</th><th class="num">المبلغ</th></tr></thead><tbody>' +
         i.lines.map((l, k) => '<tr><td><bdi>' + esc(l.name) + '</bdi></td><td>' + esc(l.notes || '') + '</td><td>' + (k ? '' : esc(i.note || '')) + '</td><td class="num" dir="ltr">' + money(l.price, l.currency) + '</td><td class="num" dir="ltr">' + qtyTxt(l.qty) + '</td><td class="num" dir="ltr">' + money(l.qty * l.price, l.currency) + '</td></tr>').join('') +
         '</tbody></table><div class="cp-notes"></div>' +
         '<div class="cp-foot"><div></div><table class="cp-sum"><tr><th>المجموع</th><td dir="ltr">' + tot + '</td></tr>' +
-        '<tr><th>المدفوع</th><td dir="ltr">' + (owing ? '0' : tot) + '</td></tr><tr class="cp-due"><th>الباقي</th><td dir="ltr">' + (owing ? tot : '0') + '</td></tr></table></div></div></div>' + CP_CSS +
-        '<style>@media screen{.printsheet{display:none}}@media print{body>*:not(.printsheet){display:none!important}}</style>';
+        '<tr><th>المدفوع</th><td dir="ltr">' + (owing ? '0' : tot) + '</td></tr><tr class="cp-due"><th>الباقي</th><td dir="ltr">' + (owing ? tot : '0') + '</td></tr></table></div></div></div>' + CP_CSS;
+    };
+    document.getElementById('idl').onclick = (e) => savePdf(invDoc(), 'فاتورة ' + i.id + (i.customer ? ' ' + i.customer : '') + ' ' + document.getElementById('ipd').value.replace(/\//g, '-'), document.getElementById('idlmsg'), e.currentTarget);
+    document.getElementById('ipr').onclick = () => {
+      const doc = document.createElement('div');
+      doc.className = 'printsheet';
+      doc.innerHTML = invDoc() + '<style>@media screen{.printsheet{display:none}}@media print{body>*:not(.printsheet){display:none!important}}</style>';
       document.body.appendChild(doc);
       const done = () => { doc.remove(); window.removeEventListener('afterprint', done); };
       window.addEventListener('afterprint', done);
@@ -873,11 +877,12 @@
     V.innerHTML = '<div class="row noprint" style="gap:10px;flex-wrap:wrap"><a class="btn" href="#cust-' + c.id + '">← ' + esc(c.name) + '</a><span class="grow"></span>' +
       '<label class="row" style="gap:8px;font-size:18px"><input type="checkbox" id="cpa"' + (all ? ' checked' : '') + ' style="width:26px;height:26px"> حط كمان الفواتير المدفوعة</label>' +
       '<label class="row" style="gap:8px;font-size:18px">تاريخ الفاتورة (يوم الدفع)<input type="text" id="cpd" dir="ltr" value="' + esc(ui.custPrintDate || today) + '" style="width:150px;font-size:20px"></label>' +
-      '<button class="btn big primary" id="cpp" type="button">🖨 اطبع أو نزّل PDF</button></div>' +
-      '<p class="muted noprint" dir="rtl">للتنزيل: اكبس "اطبع أو نزّل PDF"، وبعدين اختار <b>Save as PDF</b> (عالكمبيوتر والأندرويد)، أو عالآيفون اكبس <b>مشاركة</b> ← <b>حفظ في الملفات</b>.</p>' +
+      '<button class="btn big primary" id="cpp" type="button">🖨 اطبع</button>' +
+      '<button class="btn big primary" id="cdl" type="button" style="background:#15803d;border-color:#15803d">⬇️ نزّل الفاتورة عالجهاز (PDF)</button></div>' +
+      '<div id="cdlmsg" class="noprint" dir="rtl" style="font-size:18px;margin-top:8px"></div>' +
       '<div id="cpdoc" dir="rtl">' +
       CP_HEAD +
-      '<div class="cp-mid"><div><div class="cp-lbl">الزبون</div><div class="cp-cust">' + esc(c.name) + '</div>' + (c.phone ? '<div dir="ltr" style="text-align:right">' + esc(c.phone) + '</div>' : '') + (c.note ? '<div>' + esc(c.note) + '</div>' : '') + '</div>' +
+      '<div class="cp-mid"><div><div class="cp-lbl">الزبون</div><div class="cp-cust"><bdi>' + esc(c.name) + '</bdi></div>' + (c.phone ? '<div dir="ltr" style="text-align:right">' + esc(c.phone) + '</div>' : '') + (c.note ? '<div>' + esc(c.note) + '</div>' : '') + '</div>' +
       '<table class="cp-meta"><tr><th>رقم الفاتورة</th><td dir="ltr">' + esc(nos || '—') + '</td></tr><tr><th>التاريخ</th><td dir="ltr" id="cpdt">' + esc(ui.custPrintDate || today) + '</td></tr></table></div>' +
       '<div class="cp-box"><table class="cp-tab"><thead><tr><th>الصنف</th><th>الوصف</th><th>ملاحظة</th><th class="num">سعر القطعة</th><th class="num">العدد</th><th class="num">المبلغ</th></tr></thead><tbody>' +
       (n ? rowsH : '<tr><td colspan="6">ما في فواتير دين</td></tr>') + '</tbody></table>' +
@@ -890,6 +895,7 @@
     document.getElementById('cpd').oninput = (e) => { ui.custPrintDate = e.target.value; document.getElementById('cpdt').textContent = e.target.value; };
     document.getElementById('cpa').onchange = (e) => { ui.custPrintAll = e.target.checked; viewCustPrint(id); };
     document.getElementById('cpp').onclick = () => window.print();
+    document.getElementById('cdl').onclick = (e) => savePdf(document.getElementById('cpdoc').outerHTML + CP_CSS, 'فاتورة دين ' + c.name + ' ' + document.getElementById('cpd').value.replace(/\//g, '-'), document.getElementById('cdlmsg'), e.currentTarget);
   }
 
   // ---------- profile (profit numbers) ----------
