@@ -563,9 +563,9 @@
       doc.innerHTML = '<div id="cpdoc" dir="rtl">' + CP_HEAD +
         '<div class="cp-mid"><div>' + (i.customer ? '<div class="cp-lbl">الزبون</div><div class="cp-cust">' + esc(i.customer) + '</div>' : '') + '</div>' +
         '<table class="cp-meta">' + (sg < 0 ? '<tr><th colspan="2">مرتجع</th></tr>' : '') + '<tr><th>رقم الفاتورة</th><td dir="ltr">#' + i.id + '</td></tr><tr><th>التاريخ</th><td dir="ltr">' + esc(document.getElementById('ipd').value) + '</td></tr></table></div>' +
-        '<div class="cp-box"><table class="cp-tab"><thead><tr><th>الصنف</th><th>الوصف</th><th class="num">سعر القطعة</th><th class="num">العدد</th><th class="num">المبلغ</th></tr></thead><tbody>' +
-        i.lines.map((l) => '<tr><td><bdi>' + esc(l.name) + '</bdi></td><td>' + esc(l.notes || '') + '</td><td class="num" dir="ltr">' + money(l.price, l.currency) + '</td><td class="num" dir="ltr">' + qtyTxt(l.qty) + '</td><td class="num" dir="ltr">' + money(l.qty * l.price, l.currency) + '</td></tr>').join('') +
-        '</tbody></table><div class="cp-notes">' + (i.note ? '<b><u>ملاحظات:</u></b><div>' + esc(i.note) + '</div>' : '') + '</div>' +
+        '<div class="cp-box"><table class="cp-tab"><thead><tr><th>الصنف</th><th>الوصف</th><th>ملاحظة</th><th class="num">سعر القطعة</th><th class="num">العدد</th><th class="num">المبلغ</th></tr></thead><tbody>' +
+        i.lines.map((l, k) => '<tr><td><bdi>' + esc(l.name) + '</bdi></td><td>' + esc(l.notes || '') + '</td><td>' + (k ? '' : esc(i.note || '')) + '</td><td class="num" dir="ltr">' + money(l.price, l.currency) + '</td><td class="num" dir="ltr">' + qtyTxt(l.qty) + '</td><td class="num" dir="ltr">' + money(l.qty * l.price, l.currency) + '</td></tr>').join('') +
+        '</tbody></table><div class="cp-notes"></div>' +
         '<div class="cp-foot"><div></div><table class="cp-sum"><tr><th>المجموع</th><td dir="ltr">' + tot + '</td></tr>' +
         '<tr><th>المدفوع</th><td dir="ltr">' + (owing ? '0' : tot) + '</td></tr><tr class="cp-due"><th>الباقي</th><td dir="ltr">' + (owing ? tot : '0') + '</td></tr></table></div></div></div>' + CP_CSS +
         '<style>@media screen{.printsheet{display:none}}@media print{body>*:not(.printsheet){display:none!important}}</style>';
@@ -846,7 +846,8 @@
       const sg = e.type === 'sale' ? 1 : -1;
       for (const l of e.lines) {
         const key = (l.item_id || l.name) + '|' + (l.currency === 'LBP' ? 'LBP' : 'USD');
-        const g = groups.get(key) || { name: l.name, notes: l.notes || '', currency: l.currency === 'LBP' ? 'LBP' : 'USD', qty: 0, amt: 0, price: l.price };
+        const g = groups.get(key) || { name: l.name, notes: l.notes || '', currency: l.currency === 'LBP' ? 'LBP' : 'USD', qty: 0, amt: 0, price: l.price, inote: [] };
+        if (sg > 0 && (e.note || '').trim() && !g.inote.includes(e.note.trim())) g.inote.push(e.note.trim());
         g.qty += sg * (Number(l.qty) || 0); g.amt += sg * (Number(l.qty) || 0) * (Number(l.price) || 0);
         if (sg > 0) g.price = l.price;
         groups.set(key, g);
@@ -857,7 +858,7 @@
     n = kept.length;
     const rowsH = kept.map((g) => {
       const unit = Math.abs(g.amt - g.qty * g.price) < 0.005 ? g.price : g.amt / g.qty;
-      return '<tr><td><bdi>' + esc(g.name) + '</bdi></td><td>' + esc(g.notes) + '</td>' +
+      return '<tr><td><bdi>' + esc(g.name) + '</bdi></td><td>' + esc(g.notes) + '</td><td>' + esc(g.inote.join('، ')) + '</td>' +
         '<td class="num" dir="ltr">' + money(unit, g.currency) + '</td><td class="num" dir="ltr">' + qtyTxt(g.qty) + '</td><td class="num" dir="ltr">' + money(g.amt, g.currency) + '</td></tr>';
     }).join('');
     const notes = invs.filter((e) => e.type === 'sale' && (e.note || '').trim()).map((e) => '<div>فاتورة <span dir="ltr">#' + e.id + '</span>: ' + esc(e.note) + '</div>').join('');
@@ -878,9 +879,9 @@
       CP_HEAD +
       '<div class="cp-mid"><div><div class="cp-lbl">الزبون</div><div class="cp-cust">' + esc(c.name) + '</div>' + (c.phone ? '<div dir="ltr" style="text-align:right">' + esc(c.phone) + '</div>' : '') + (c.note ? '<div>' + esc(c.note) + '</div>' : '') + '</div>' +
       '<table class="cp-meta"><tr><th>رقم الفاتورة</th><td dir="ltr">' + esc(nos || '—') + '</td></tr><tr><th>التاريخ</th><td dir="ltr" id="cpdt">' + esc(ui.custPrintDate || today) + '</td></tr></table></div>' +
-      '<div class="cp-box"><table class="cp-tab"><thead><tr><th>الصنف</th><th>الوصف</th><th class="num">سعر القطعة</th><th class="num">العدد</th><th class="num">المبلغ</th></tr></thead><tbody>' +
-      (n ? rowsH : '<tr><td colspan="5">ما في فواتير دين</td></tr>') + '</tbody></table>' +
-      '<div class="cp-notes">' + (notes ? '<b><u>ملاحظات:</u></b>' + notes : '') + '</div>' +
+      '<div class="cp-box"><table class="cp-tab"><thead><tr><th>الصنف</th><th>الوصف</th><th>ملاحظة</th><th class="num">سعر القطعة</th><th class="num">العدد</th><th class="num">المبلغ</th></tr></thead><tbody>' +
+      (n ? rowsH : '<tr><td colspan="6">ما في فواتير دين</td></tr>') + '</tbody></table>' +
+      '<div class="cp-notes"></div>' +
       '<div class="cp-foot"><div></div><table class="cp-sum">' +
       '<tr><th>المجموع</th><td dir="ltr">' + balTxt(t.USD, t.LBP) + '</td></tr>' +
       '<tr><th>المدفوع</th><td dir="ltr">' + ((shu || shl) ? balTxt(shu, shl) : '0') + '</td></tr>' +
