@@ -128,7 +128,7 @@
       '<a class="bigbtn b4" href="#stock"><b>Stock</b><span>المخزون</span></a></div>' +
       (() => {
         const lim = Number(S.settings.low_stock) || 5;
-        const zero = S.items.filter((x) => x.qty <= 0).length, low = S.items.filter((x) => x.qty > 0 && x.qty <= lim).length;
+        const zero = S.items.filter((x) => x.qty <= 0 && !x.never).length, low = S.items.filter((x) => x.qty > 0 && x.qty <= lim).length;
         return '<a href="#order" class="orderbar"><b>To order · لازم نطلب</b><span class="pill red">' + zero + ' finished · خالص</span><span class="pill orange">' + low + ' only ' + lim + ' or less · قربو يخلصو</span><span class="grow"></span><span>Open the list →</span></a>';
       })() +
       '<div class="cols"><section class="colmain">' +
@@ -646,11 +646,11 @@
         const p = parseLoc(r.location);
         return !!p && p.g === plG && p.letter === plL;
       };
-      let list = all.filter((r) => (!ui.stockCat || r.cat === ui.stockCat) && (!ui.stockZero || r.qty <= 0) && placeOk(r) && words.every((w) => r.h.includes(w)));
+      let list = all.filter((r) => (!ui.stockCat || r.cat === ui.stockCat) && (!ui.stockZero || (r.qty <= 0 && !(S.byId[r.id] || {}).never)) && placeOk(r) && words.every((w) => r.h.includes(w)));
       if (plL) list = list.slice().sort((a, b) => ((parseLoc(a.location) || {}).level ?? -1) - ((parseLoc(b.location) || {}).level ?? -1));
       let valUsd = 0, valLbp = 0, zero = 0, noCost = 0;
       for (const r of list) {
-        if (r.qty <= 0) zero++;
+        if (r.qty <= 0 && !(S.byId[r.id] || {}).never) zero++;
         if (r.cost == null) noCost++;
         else if (r.qty > 0) { if (r.currency === 'LBP') valLbp += r.qty * r.cost; else valUsd += r.qty * r.cost; }
       }
@@ -922,7 +922,7 @@
       const show = ui.orderShow || 'both';
       for (const b of document.querySelectorAll('#oshow [data-show]')) b.classList.toggle('primary', b.dataset.show === show);
       document.getElementById('otitle').textContent = { both: 'Finished and few left · خالصين وقربو يخلصو', few: 'Few left · قربو يخلصو', zero: 'Finished · خالصين' }[show];
-      const list = S.items.filter((x) => x.qty <= l && (!cat || x.cat === cat) && (show === 'both' || (show === 'zero' ? x.qty <= 0 : x.qty > 0))).sort((a, b) => a.qty - b.qty || a.code.localeCompare(b.code));
+      const list = S.items.filter((x) => x.qty <= l && !(x.never && x.qty <= 0) && (!cat || x.cat === cat) && (show === 'both' || (show === 'zero' ? x.qty <= 0 : x.qty > 0))).sort((a, b) => a.qty - b.qty || a.code.localeCompare(b.code));
       document.getElementById('ol').innerHTML = list.map((x) => '<tr><td><a href="#item-' + x.id + '" dir="rtl" style="text-decoration:underline;font-weight:700">' + esc(x.name) + '</a></td><td>' + esc(x.brand) + '</td><td>' + esc(x.code) + '</td>' +
         '<td class="num"><span class="pill ' + (x.qty <= 0 ? 'red' : 'orange') + '">' + qtyTxt(x.qty) + '</span></td><td class="num">' + money(x.price, x.currency) + '</td><td>' + esc(locTxt(x.location)) + '</td></tr>').join('');
       document.getElementById('on').textContent = list.length + ' items · ' + list.filter((x) => x.qty <= 0).length + ' finished';

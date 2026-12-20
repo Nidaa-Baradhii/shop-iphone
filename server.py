@@ -930,7 +930,8 @@ def api(method, path, body, headers=None):
                 "settings": public_settings(con),
                 "categories": rows(con.execute("SELECT * FROM categories ORDER BY rowid")),
                 "items": rows(con.execute(
-                    "SELECT id,code,cat,name,en,brand,model,qty,price,currency,location,barcode FROM items WHERE active=1")),
+                    "SELECT id,code,cat,name,en,brand,model,qty,price,currency,location,barcode,"
+                    " NOT EXISTS (SELECT 1 FROM stock_moves m WHERE m.item_id=items.id) AS never FROM items WHERE active=1")),
                 "ips": local_ips(),
                 "version": VERSION,
                 "fresh": bool(DEVICE.get("fresh")),
