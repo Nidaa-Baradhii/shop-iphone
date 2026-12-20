@@ -26,7 +26,7 @@ OCR_EXE = os.path.join(ROOT, "ocr", "tesseract.exe" if os.name == "nt" else "tes
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 PORT = int(os.environ.get("SHOP_PORT", "8080"))
 KEEP_BACKUPS = 2  # Nidaa: keep the newest copy and one before it, nothing more
-VERSION = 38  # the screens check this, so they can ask for a restart after an update
+VERSION = 39  # the screens check this, so they can ask for a restart after an update
 
 LOCK = threading.Lock()  # one write at a time
 TOKENS = set()  # opened Profile sessions (kept in memory only)
@@ -241,6 +241,7 @@ def init():
     if not con.execute("SELECT 1 FROM categories WHERE code='HRD'").fetchone() and con.execute("SELECT count(*) FROM categories").fetchone()[0]:
         con.execute("INSERT INTO categories VALUES ('HRD','Harden (brand)','هاردن Harden')")
         con.commit()
+    import_harden_list(con)
     if os.path.exists(os.path.join(ROOT, "RESET PIN.txt")):
         con.execute("DELETE FROM settings WHERE key IN ('pin_hash','pin_salt')")
         con.commit()
@@ -372,6 +373,39 @@ def fix_map_g1_board(con):
             con.execute("INSERT OR REPLACE INTO settings VALUES ('shop_map',?)", (json.dumps(m, ensure_ascii=False),))
     con.execute("INSERT OR REPLACE INTO settings VALUES ('fix_g1_board_1219','done')")
     con.commit()
+
+
+HARDEN_LIST = os.path.join(ROOT, "seed", "harden-price-list-2026-09.json")
+
+
+def import_harden_list(con):
+    """Nidaa, 20 Dec: add every item of the Harden price list (September 2026) to the category Harden,
+    with its own Harden code and English name. The list price is the selling price; cost = price x 0.7.
+    Runs once, on the computer only (the phones get the items by Sync). Codes already used are skipped."""
+    if DEVICE.get("base") or not os.path.exists(HARDEN_LIST):
+        return
+    if con.execute("SELECT 1 FROM settings WHERE key='import_harden_1220'").fetchone():
+        return
+    with open(HARDEN_LIST, encoding="utf-8") as f:
+        rows = json.load(f)
+    t = now()
+    added = 0
+    with LOCK, con:
+        for r in rows:
+            code = (r.get("code") or "").strip()
+            if not code or con.execute("SELECT 1 FROM items WHERE code=?", (code,)).fetchone():
+                continue
+            price = round(float(r["price"]), 2)
+            cost = round(price * 0.7, 2)
+            cur = con.execute(
+                "INSERT INTO items (code,cat,name,en,brand,model,qty,cost,price,currency,notes,updated)"
+                " VALUES (?,?,?,?,?,?,0,?,?,?,?,?)",
+                (code, "HRD", r["name"], r["name"], "Harden", "", cost, price, "USD", "Harden price list Sep 2026", t))
+            con.execute("INSERT INTO cost_history (item_id,cost,currency,date,supplier,note) VALUES (?,?,?,?,?,?)",
+                        (cur.lastrowid, cost, "USD", t, "Harden", "Harden price list Sep 2026 (price x 0.7)"))
+            added += 1
+        con.execute("INSERT OR REPLACE INTO settings VALUES ('import_harden_1220','done')")
+    log("added %d Harden items from the price list" % added)
 
 
 def load_seed(con):
@@ -1112,8 +1146,9 @@ def save_item(con, b):
                         list(fields.values()) + [iid])
         else:
             code = (b.get("code") or "").strip() or next_code(con, b.get("cat"))
-            if con.execute("SELECT 1 FROM items WHERE code=?", (code,)).fetchone():
-                raise ValueError("Code %s is already used" % code)
+            old = con.execute("SELECT name FROM items WHERE code=?", (code,)).fetchone()
+            if old:
+                raise ValueError("هالكود %s موجود من قبل، الصنف: %s" % (code, old[0]))
             cur = con.execute(
                 "INSERT INTO items (code,cat,name,en,brand,model,qty,price,currency,location,barcode,notes,updated)"
                 " VALUES (?,?,?,?,?,?,0,?,?,?,?,?,?)",
@@ -1980,7 +2015,10 @@ def save_purchase(con, b):
                     cat, name, en = base["cat"], base["name"], base["en"]
                 else:
                     cat = ln.get("cat") or "OTH"
-                    code = next_code(con, cat)
+                    code = (ln.get("code") or "").strip() or next_code(con, cat)
+                    old = con.execute("SELECT name FROM items WHERE code=?", (code,)).fetchone()
+                    if old:  # Nidaa: a Harden code that is already used
+                        raise ValueError("هالكود %s موجود من قبل، الصنف: %s" % (code, old[0]))
                     en = ln.get("en", "")
                 iid = con.execute(
                     "INSERT INTO items (code,cat,name,en,brand,qty,price,currency,updated) VALUES (?,?,?,?,?,0,?,?,?)",

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const V = document.getElementById('view');
-  const APP_VERSION = 38;
+  const APP_VERSION = 39;
   let pinTok = null;
   const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const RESTART = 'The program was updated. Close the black window and double-click "Start shop" again. · سكّر الشاشة السودا وشغّل البرنامج من جديد';
@@ -283,6 +283,26 @@
     };
   }
 
+  // ---------- Harden helpers (Nidaa, 20 Dec) ----------
+  // a Harden code that is already used: name of that item, or ''
+  const codeUsed = (code) => { const c = String(code || '').trim().toLowerCase(); if (!c) return ''; const it = S.items.find((x) => String(x.code || '').toLowerCase() === c); return it ? it.name : ''; };
+  const codeMsg = (code) => { const n = codeUsed(code); return n ? '<div class="msg" dir="rtl" style="background:#fde8e8;color:#8b1414;margin:6px 0;font-weight:700">⚠️ هالصنف موجود من قبل بهالكود. اسمو: <bdi>' + esc(n) + '</bdi></div>' : ''; };
+  // brand boxes: while typing h, ha, har... (or ه، ها...) a big "Harden" button shows to fill it
+  function brandHint(inp) {
+    let h = inp.nextElementSibling && inp.nextElementSibling.classList.contains('brandhint') ? inp.nextElementSibling : null;
+    const v = inp.value.trim().toLowerCase();
+    const show = v && v !== 'harden' && ('harden'.startsWith(v) || 'هاردن'.startsWith(v));
+    if (!show) { if (h) h.remove(); return; }
+    if (!h) {
+      h = document.createElement('button'); h.type = 'button'; h.className = 'btn brandhint'; h.textContent = 'Harden';
+      h.style.cssText = 'background:#fff4d6;border:2px solid #f59e0b;font-weight:800;font-size:20px;min-height:48px;margin:4px 0';
+      h.addEventListener('mousedown', (e) => e.preventDefault());
+      h.addEventListener('click', () => { inp.value = 'Harden'; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); h.remove(); });
+      inp.after(h);
+    }
+  }
+  document.addEventListener('input', (e) => { const t = e.target; if (t && t.tagName === 'INPUT' && (t.name === 'brand' || t.dataset.f === 'brand')) brandHint(t); });
+
   // ---------- add / edit item ----------
   // Harden category: every item there has the brand Harden (Nidaa)
   document.addEventListener('change', (e) => { const t = e.target; if (t && t.name === 'cat' && t.value === 'HRD' && t.form && t.form.brand && !t.form.brand.value) t.form.brand.value = 'Harden'; });
@@ -290,23 +310,29 @@
     let it = { name: '', en: '', cat: ui.homeCat || '', brand: ui.homeCat === 'HRD' ? 'Harden' : '', model: '', price: '', currency: 'USD', location: '', notes: '' };
     if (id) { try { it = await api('GET', 'item/' + id); } catch (e) { V.innerHTML = errBox(e); return; } }
     let cur = it.currency || 'USD';
-    V.innerHTML = '<h1>' + (id ? 'Edit item · تعديل صنف' : 'New item · صنف جديد') + '</h1>' + (id ? '<p class="muted">' + esc(it.code) + '</p>' : '') +
+    V.innerHTML = '<h1>' + (id ? 'تعديل صنف' : 'صنف جديد') + '</h1>' + (id ? '<p class="muted">' + esc(it.code) + '</p>' : '') +
       '<form class="form" id="f" autocomplete="off">' +
-      '<label class="wide">Name (Arabic or English) · الاسم<input type="text" name="name" dir="auto" value="' + esc(it.name) + '" required></label>' +
-      '<label class="wide">Search words (English) · كلمات البحث<input type="text" name="en" value="' + esc(it.en) + '" placeholder="elbow 25 ppr"></label>' +
-      '<label>Category · الفئة<select name="cat">' + S.cats.map((c) => '<option value="' + esc(c.code) + '"' + (c.code === it.cat ? ' selected' : '') + '>' + esc(c.ar + ' · ' + c.en) + '</option>').join('') + '</select></label>' +
-      '<label>Brand · الماركة<input type="text" name="brand" value="' + esc(it.brand) + '"></label>' +
-      '<label>Selling price · السعر<input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" name="price" value="' + esc(it.price == null ? '' : it.price) + '"></label>' +
-      '<label>Currency of this item · العملة<span class="seg" id="seg"><button type="button" data-c="USD">$ Dollar</button><button type="button" data-c="LBP">ل.ل Lira</button></span></label>' +
-      (id ? '' : '<label>Quantity now · الكمية<input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" name="qty" value="0"></label>') +
-      '<label>Model no.<input type="text" name="model" value="' + esc(it.model) + '"></label>' +
-      '<label>Shelf / place · الرف<input type="text" name="location" value="' + esc(it.location) + '" placeholder="C-3 (shelf C, level 3)"></label>' +
-      '<label class="wide">Notes · ملاحظات<textarea name="notes">' + esc(it.notes) + '</textarea></label>' +
-      '<div class="wide box" style="margin:0"><b>New cost price? · رأسمال جديد؟</b> <span class="muted small">Fill only when the cost changed. The old cost is kept in the history.' + (id && it.cost != null ? ' Now: ' + money(it.cost, it.currency) : '') + '</span>' +
-      '<div class="form" style="margin-top:8px"><label>New cost · الرأسمال<input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" name="new_cost"></label><label>Supplier · المورّد<input type="text" name="supplier"></label></div></div>' +
+      '<label class="wide">الاسم (عربي أو إنكليزي)<input type="text" name="name" dir="auto" value="' + esc(it.name) + '" required></label>' +
+      '<label class="wide">كلمات البحث (إنكليزي)<input type="text" name="en" value="' + esc(it.en) + '" placeholder="elbow 25 ppr"></label>' +
+      '<label>الفئة<select name="cat">' + S.cats.map((c) => '<option value="' + esc(c.code) + '"' + (c.code === it.cat ? ' selected' : '') + '>' + esc(c.ar) + '</option>').join('') + '</select></label>' +
+      (id ? '' : '<label id="codebox"' + (it.cat === 'HRD' ? '' : ' hidden') + ' dir="rtl">كود الصنف (هاردن)<input type="text" name="code" dir="ltr" autocomplete="off" placeholder="510013"><span id="codemsg"></span></label>') +
+      '<label>الماركة<input type="text" name="brand" value="' + esc(it.brand) + '"></label>' +
+      '<label>سعر المبيع<input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" name="price" value="' + esc(it.price == null ? '' : it.price) + '"></label>' +
+      '<label>العملة<span class="seg" id="seg"><button type="button" data-c="USD">$ دولار</button><button type="button" data-c="LBP">ل.ل ليرة</button></span></label>' +
+      (id ? '' : '<label>الكمية هلق<input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" name="qty" value="0"></label>') +
+      '<label>رقم الموديل<input type="text" name="model" value="' + esc(it.model) + '"></label>' +
+      '<label>الرف<input type="text" name="location" value="' + esc(it.location) + '" placeholder="C-3"></label>' +
+      '<label class="wide">ملاحظات<textarea name="notes">' + esc(it.notes) + '</textarea></label>' +
+      '<div class="wide box" style="margin:0"><b>رأسمال جديد؟</b> <span class="muted small">عبّي بس إذا تغيّر الرأسمال. القديم بيضل محفوظ.' + (id && it.cost != null ? ' هلق: ' + money(it.cost, it.currency) : '') + '</span>' +
+      '<div class="form" style="margin-top:8px"><label>الرأسمال الجديد<input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" name="new_cost"></label><label>المورّد<input type="text" name="supplier" dir="rtl"></label></div></div>' +
       '<div class="wide" id="fe"></div>' +
-      '<div class="wide actions"><button class="btn big teal" type="submit">Save · حفظ</button><a class="btn big" href="' + (id ? '#item-' + id : '#stock') + '">Cancel · إلغاء</a></div></form>';
+      '<div class="wide actions"><button class="btn big teal" type="submit">حفظ</button><a class="btn big" href="' + (id ? '#item-' + id : '#stock') + '">إلغاء</a></div></form>';
     const seg = document.getElementById('seg');
+    const fm = document.getElementById('f'), cbox = document.getElementById('codebox');
+    if (cbox) {
+      fm.cat.addEventListener('change', () => { cbox.hidden = fm.cat.value !== 'HRD'; if (!cbox.hidden) fm.code.focus(); });
+      fm.code.addEventListener('input', () => { document.getElementById('codemsg').innerHTML = codeMsg(fm.code.value); });
+    }
     const paint = () => { for (const b of seg.children) b.classList.toggle('on', b.dataset.c === cur); };
     seg.onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { cur = b.dataset.c; paint(); } };
     paint();
@@ -315,6 +341,8 @@
       const body = Object.fromEntries(new FormData(e.target).entries());
       body.currency = cur;
       if (id) body.id = id;
+      if (!id && body.cat !== 'HRD') delete body.code;
+      if (!id && body.code && codeUsed(body.code)) { document.getElementById('codemsg').innerHTML = codeMsg(body.code); fm.code.focus(); return; }
       try {
         const r = await api('POST', 'item', body);
         await boot();
@@ -1025,6 +1053,7 @@
           '<select data-i="' + i + '" data-f="cat" style="flex:1 1 160px">' + S.cats.map((c) => '<option value="' + esc(c.code) + '"' + (c.code === l.cat ? ' selected' : '') + '>' + esc(c.ar) + '</option>').join('') + '</select></div>' +
           '<div class="r"><input type="text" data-i="' + i + '" data-f="brand" dir="rtl" placeholder="الماركة" value="' + esc(l.brand) + '"><input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" data-i="' + i + '" data-f="price" placeholder="سعر المبيع" value="' + esc(l.price) + '">' +
           '<select data-i="' + i + '" data-f="currency"><option value="USD">$</option><option value="LBP"' + (l.currency === 'LBP' ? ' selected' : '') + '>ل.ل</option></select></div>' +
+          (l.cat === 'HRD' ? '<div class="r"><input type="text" dir="ltr" autocomplete="off" data-i="' + i + '" data-f="code" placeholder="كود الصنف (هاردن)" value="' + esc(l.code || '') + '" style="font-size:20px"></div><div id="pcm' + i + '">' + codeMsg(l.code) + '</div>' : '') +
           (l.check ? '<div class="msg" style="background:#fff3e0;color:#7a3e00;margin:6px 0">يمكن عندك هالصنف: <b dir="rtl">' + esc(l.candidates[0].name) + '</b></div>' : '');
         return '<div class="cl' + (l.check ? ' flash' : '') + '">' + (l.text ? '<div class="small muted">من الصورة: <bdi>' + esc(l.text) + '</bdi></div>' : '') + head + (l.disc ? '<div class="small" style="color:#1b5e20">' + esc(l.disc) + '</div>' : '') +
           '<div class="r"><span class="small">العدد</span><input class="qty" type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" data-i="' + i + '" data-f="qty" value="' + esc(l.qty) + '">' +
@@ -1051,8 +1080,9 @@
       l[x.dataset.f] = x.value; keepDraft();
       if (x.dataset.f === 'qty' || x.dataset.f === 'cost') { const el = by('plt' + x.dataset.i); if (el) el.textContent = money((Number(l.qty) || 0) * (Number(l.cost) || 0), lineCur(l)); drawTot(); }
       if (x.dataset.f === 'currency') drawLines();
+      if (x.dataset.f === 'code') { const m = by('pcm' + x.dataset.i); if (m) m.innerHTML = codeMsg(x.value); }
     });
-    plines.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') { const l = draft.lines[Number(e.target.dataset.i)]; l[e.target.dataset.f] = e.target.value; keepDraft(); drawLines(); } });
+    plines.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') { const l = draft.lines[Number(e.target.dataset.i)]; l[e.target.dataset.f] = e.target.value; if (e.target.dataset.f === 'cat' && l.cat === 'HRD' && !String(l.brand || '').trim()) l.brand = 'Harden'; keepDraft(); drawLines(); } });
     plines.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -1129,11 +1159,13 @@
     by('pok').onclick = async () => {
       const unsure = draft.lines.findIndex((l) => l.check && l.action === 'new');
       if (unsure >= 0) return pickDialog(unsure);
+      const taken = draft.lines.findIndex((l) => l.action === 'new' && l.cat === 'HRD' && codeUsed(l.code));
+      if (taken >= 0) { const m = by('pcm' + taken); if (m) { m.innerHTML = codeMsg(draft.lines[taken].code); m.scrollIntoView({ block: 'center' }); } return; }
       const btn = by('pok');
       btn.disabled = true;
       try {
         const r = await api('POST', 'purchase', { supplier: draft.supplier, ref: draft.ref, paper_total: draft.paper, photo: draft.photo,
-          lines: draft.lines.map((l) => ({ action: l.action, item_id: l.item_id, name: l.name, cat: l.cat, brand: l.brand, price: l.price, currency: l.currency, qty: l.qty, cost: l.cost, read: l.read })) });
+          lines: draft.lines.map((l) => ({ action: l.action, item_id: l.item_id, name: l.name, cat: l.cat, code: l.cat === 'HRD' ? l.code : '', brand: l.brand, price: l.price, currency: l.currency, qty: l.qty, cost: l.cost, read: l.read })) });
         draft = newDraft(); keepDraft();
         await boot();
         await viewPurchase();
