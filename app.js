@@ -599,7 +599,7 @@
       const btn = by('esave'); btn.disabled = true;
       try {
         await api('POST', 'invoice/' + p.id + '/edit', { note: by('enote').value, lines: L.map((l) => ({ id: l.id, item_id: l.item_id, name: l.name, qty: l.qty, price: l.price })) });
-        await boot(); location.hash = '#inv-' + p.id;
+        await boot(); location.hash = p.customer_id && p.pay === 'credit' && !p.paid_date ? '#cust-' + p.customer_id : '#inv-' + p.id;
       } catch (e) { by('pmsg').innerHTML = errBox(e); window.scrollTo(0, 0); btn.disabled = false; }
     };
     by('edel').onclick = () => {
@@ -607,7 +607,7 @@
         '<div class="actions"><button class="btn big" type="button" id="dno">No, keep it · لا، خلّيها</button><button class="btn big" type="button" id="dyes" style="background:#9f1239;border-color:#9f1239;color:#fff">Yes, delete · إيه، امسح</button></div>');
       d.querySelector('#dno').onclick = closeDialog;
       d.querySelector('#dyes').onclick = async () => {
-        try { await api('POST', 'invoice/' + p.id + '/edit', { delete: true }); closeDialog(); await boot(); location.hash = '#invoices'; } catch (e) { d.querySelector('#de').innerHTML = errBox(e); }
+        try { await api('POST', 'invoice/' + p.id + '/edit', { delete: true }); closeDialog(); await boot(); location.hash = p.customer_id && p.pay === 'credit' && !p.paid_date ? '#cust-' + p.customer_id : '#invoices'; } catch (e) { d.querySelector('#de').innerHTML = errBox(e); }
       };
     };
     draw();
@@ -741,7 +741,8 @@
     const what = (e) => {
       if (e.type === 'payment') return '<b>Payment · دفعة</b>';
       const paid = e.type !== 'sale' ? '' : e.paid_date ? '<div class="small" style="color:var(--green);font-weight:700">Paid ' + esc(e.paid_date.slice(0, 16)) + ' ✓ · مدفوعة</div>' :
-        '<button class="btn noprint" type="button" data-paid="' + e.id + '" style="min-height:40px;margin:4px 0">Mark paid · صارت مدفوعة</button>';
+        '<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0"><button class="btn" type="button" data-paid="' + e.id + '" style="min-height:44px">Mark paid · صارت مدفوعة</button>' +
+        '<a class="btn" href="#inv-' + e.id + '-edit" style="min-height:44px">✏️ عدّل الفاتورة</a></div>';
       return '<a href="#inv-' + e.id + '" style="font-weight:700;text-decoration:underline">' + (e.type === 'sale' ? 'Took items' : 'Returned items') + ' #' + e.id + '</a>' + paid +
         '<div class="small">' + e.lines.map((l) => '<bdi>' + esc(l.name) + '</bdi> × ' + qtyTxt(l.qty) + ' (' + money(l.price, l.currency) + ')').join('<br>') + '</div>';
     };
