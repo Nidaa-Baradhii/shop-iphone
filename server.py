@@ -26,7 +26,7 @@ OCR_EXE = os.path.join(ROOT, "ocr", "tesseract.exe" if os.name == "nt" else "tes
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 PORT = int(os.environ.get("SHOP_PORT", "8080"))
 KEEP_BACKUPS = 2  # Nidaa: keep the newest copy and one before it, nothing more
-VERSION = 39  # the screens check this, so they can ask for a restart after an update
+VERSION = 40  # the screens check this, so they can ask for a restart after an update
 
 LOCK = threading.Lock()  # one write at a time
 TOKENS = set()  # opened Profile sessions (kept in memory only)
@@ -2121,6 +2121,28 @@ def fmt(x):
     return ("%g" % round(x, 2)) if x is not None else "?"
 
 
+def _fmtq(x):
+    x = float(x or 0)
+    return str(int(x)) if abs(x - round(x)) < 1e-9 else ("%.3f" % x).rstrip("0").rstrip(".")
+
+
+def check_stock(con, need):
+    """need = {item_id: extra qty to take out}. Selling more than we have is refused (Nidaa): stock never goes below 0."""
+    bad = []
+    for iid, q in need.items():
+        if q <= 1e-9:
+            continue
+        it = con.execute("SELECT name, qty FROM items WHERE id=?", (iid,)).fetchone()
+        if not it:
+            continue
+        have = max(0.0, float(it["qty"] or 0))
+        if q > have + 1e-9:
+            bad.append("• %s: بدك %s، وعنا بالمخزن %s بس" % (it["name"], _fmtq(q), _fmtq(have)))
+    if bad:
+        raise ValueError("ما انحفظت الفاتورة: ما عنا كمية كافية بالمخزن\n" + "\n".join(bad)
+                         + "\nنزّل العدد، أو زيد البضاعة عالمخزن أول (شراء).")
+
+
 def save_invoice(con, b):
     kind = b.get("kind")
     if kind not in ("sale", "refund"):
@@ -2133,6 +2155,14 @@ def save_invoice(con, b):
     pay = b.get("pay") or "cash"
     cid = b.get("customer_id") or None
     cname = b.get("customer", "")
+    if kind == "sale":
+        need = {}
+        for ln in lines:
+            try:
+                need[int(ln["id"])] = need.get(int(ln["id"]), 0) + num(ln.get("qty"), 0)
+            except (KeyError, TypeError, ValueError):
+                pass
+        check_stock(con, need)
     if pay == "credit":
         if not cid and cname.strip():
             r = con.execute("SELECT id FROM customers WHERE lower(trim(name))=lower(trim(?))", (cname,)).fetchone()
@@ -2188,6 +2218,15 @@ def edit_invoice(con, iid, b):
         sign = -1 if kind == "sale" else 1
         tag = "Fixed invoice #%d" % iid
         old = {l["id"]: dict(l) for l in con.execute("SELECT * FROM invoice_lines WHERE invoice_id=?", (iid,))}
+        if kind == "sale" and not delete_all:  # only what this fix takes out on top of the old invoice must be in stock
+            need = {}
+            for o in old.values():
+                need[o["item_id"]] = need.get(o["item_id"], 0) - (o["qty"] or 0)
+            for ln in lines:
+                lid = int(ln["id"]) if ln.get("id") not in (None, "") else None
+                iid2 = old[lid]["item_id"] if lid in old else int(ln.get("item_id") or 0)
+                need[iid2] = need.get(iid2, 0) + num(ln.get("qty"), 0)
+            check_stock(con, need)
         kept = set()
         for ln in lines:
             q = num(ln.get("qty"), 0)

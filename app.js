@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const V = document.getElementById('view');
-  const APP_VERSION = 39;
+  const APP_VERSION = 40;
   let pinTok = null;
   const EYE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const RESTART = 'The program was updated. Close the black window and double-click "Start shop" again. · سكّر الشاشة السودا وشغّل البرنامج من جديد';
@@ -116,7 +116,7 @@
     return d;
   }
   const closeDialog = () => { const d = document.getElementById('dialog'); d.hidden = true; d.innerHTML = ''; };
-  const errBox = (e) => '<div class="msg err">' + esc(e.message || e) + '</div>';
+  const errBox = (e) => '<div class="msg err" dir="auto" style="white-space:pre-line">' + esc(e.message || e) + '</div>';
 
   // ---------- home ----------
   function viewHome() {
@@ -388,7 +388,7 @@
         const it = S.byId[l.id] || { name: '?', currency: 'USD' };
         return '<div class="cl' + (l.id === flashId ? ' flash' : '') + '"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="nm grow" dir="rtl">' + esc(it.name) + '</div>' +
           '<button class="pm" type="button" data-del="' + i + '" aria-label="Remove">✕</button></div>' +
-          '<div class="small muted">' + esc(it.code) + ' · ' + qtyTxt(it.qty) + ' in stock</div>' +
+          '<div class="small muted">' + esc(it.code) + ' · ' + qtyTxt(it.qty) + ' in stock' + ((Number(l.qty) || 0) > Math.max(0, Number(it.qty) || 0) ? ' <b style="color:#b91c1c">⚠️ ما عنا هالقد بالمخزن</b>' : '') + '</div>' +
           '<div class="r"><button class="pm" type="button" data-pm="-1" data-i="' + i + '" aria-label="Less">−</button>' +
           '<input class="qty" type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" min="0" data-i="' + i + '" data-f="qty" value="' + esc(l.qty) + '" aria-label="Quantity">' +
           '<button class="pm" type="button" data-pm="1" data-i="' + i + '" aria-label="More">+</button>' +
