@@ -928,7 +928,7 @@
       '<div class="row" style="flex-wrap:nowrap;gap:8px;margin-bottom:10px"><button class="btn big grow' + (pmode === 'pick' ? ' primary' : '') + '" type="button" data-mode="pick">✍ Pick items<br>اختار</button><button class="btn big grow' + (pmode === 'photo' ? ' primary' : '') + '" type="button" data-mode="photo">📷 Photo<br>من صورة</button></div>' +
       '<div id="ppick"' + (pmode === 'pick' ? '' : ' hidden') + '><h2>1. Pick what you bought · اختار شو اشتريت</h2>' +
       '<p class="small muted">Items you already have: press <b>+ Add</b>, then write the quantity and the new cost. New items: press the green button.</p>' +
-      '<div class="search"><input id="pk" type="text" placeholder="Search your items · ابحث" autocomplete="off"></div>' +
+      '<div class="search"><input id="pk" type="text" dir="rtl" placeholder="ابحث عن صنف" autocomplete="off"></div>' +
       '<select id="pkcat" aria-label="Category" style="width:100%;margin-top:8px"><option value="">Or choose a category · أو اختار فئة</option>' + S.cats.map((c) => '<option value="' + esc(c.code) + '">' + esc(c.ar + ' · ' + c.en) + '</option>').join('') + '</select>' +
       '<div id="pkmsg"></div><div id="pkres" class="results" style="max-height:62vh;overflow:auto"></div>' +
       '<button class="btn big teal" id="pknew" type="button" style="width:100%;margin-top:10px">+ New item (not in my list) · صنف جديد</button></div>' +
@@ -939,9 +939,9 @@
       (ph.ocr ? '' : '<div class="msg err">The text reader is missing, so photos can\'t be read. You can still type the lines.</div>') +
       '<div id="pread"></div><div id="pimg"></div></div></section>' +
       '<section class="right"><h2>2. Check the lines · راجع</h2>' +
-      '<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>Supplier · المورّد<input id="psup" type="text" value="' + esc(draft.supplier) + '"></label>' +
-      '<label>Invoice no. · رقم<input id="pref" type="text" value="' + esc(draft.ref) + '"></label>' +
-      '<label>Total on the paper · المجموع عالورقة<input id="ppaper" type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" value="' + esc(draft.paper) + '"></label></div>' +
+      '<div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>المورّد<input id="psup" type="text" dir="rtl" value="' + esc(draft.supplier) + '"></label>' +
+      '<label>رقم الفاتورة<input id="pref" type="text" value="' + esc(draft.ref) + '"></label>' +
+      '<label>المجموع عالورقة<input id="ppaper" type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" value="' + esc(draft.paper) + '"></label></div>' +
       '<div id="plines" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"></div>' +
       '<div class="box" id="paddbox"' + (pmode === 'pick' ? ' hidden' : '') + '><b>Add a line · زيد سطر:</b><div class="search" style="margin-top:6px"><input id="padd" type="text" placeholder="Search your items · ابحث" autocomplete="off"></div><div id="paddres" class="results"></div>' +
       '<button class="btn" id="pnew" type="button">+ New item (not in the list) · صنف جديد</button></div>' +
@@ -1015,23 +1015,23 @@
       const box = by('plines');
       box.innerHTML = draft.lines.length ? draft.lines.map((l, i) => {
         const it = S.byId[l.item_id];
-        if (l.action === 'ignore') return '<div class="cl" style="opacity:.6"><span class="small">Ignored: ' + esc(l.text || l.name || '') + '</span> <button class="btn" type="button" data-undo="' + i + '">Undo</button></div>';
+        if (l.action === 'ignore') return '<div class="cl" style="opacity:.6"><span class="small">متجاهل: ' + esc(l.text || l.name || '') + '</span> <button class="btn" type="button" data-undo="' + i + '">رجّعو</button></div>';
         let head;
-        if (l.action === 'existing' && it) head = '<div class="nm" dir="rtl">' + esc(it.name) + '</div><div class="small muted">' + esc(it.code) + (it.brand && it.brand !== 'عام' ? ' · ' + esc(it.brand) : '') + ' · now ' + qtyTxt(it.qty) + ' in stock</div>' +
-          (l.oldCost === undefined ? '' : '<div style="margin:4px 0;font-size:16px">Old cost · <b>الرأسمال القديم</b>: <b dir="ltr">' + (l.oldCost == null ? 'not known · مش معروف' : money(l.oldCost, it.currency)) + '</b>' + (l.oldCost == null ? '' : ' <span class="small muted">(keep it, or write the new cost · خلّيه أو غيّرو)</span>') + '</div>');
-        else if (l.action === 'brand' && it) head = '<div class="nm"><span class="pill orange">New brand</span> of <bdi>' + esc(it.name) + '</bdi></div><div class="r"><input type="text" data-i="' + i + '" data-f="brand" placeholder="Brand name · الماركة" value="' + esc(l.brand) + '"><input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" data-i="' + i + '" data-f="price" placeholder="Selling price · السعر" value="' + esc(l.price) + '"></div>';
-        else head = '<div class="nm"><span class="pill orange">New item · صنف جديد</span></div>' +
-          '<div class="r"><input type="text" dir="auto" data-i="' + i + '" data-f="name" placeholder="Name · الاسم" value="' + esc(l.name) + '" style="flex:2 1 220px">' +
+        if (l.action === 'existing' && it) head = '<div class="nm" dir="rtl">' + esc(it.name) + '</div><div class="small muted">' + esc(it.code) + (it.brand && it.brand !== 'عام' ? ' · ' + esc(it.brand) : '') + ' · موجود هلق: ' + qtyTxt(it.qty) + '</div>' +
+          (l.oldCost === undefined ? '' : '<div style="margin:4px 0;font-size:16px"><b>الرأسمال القديم</b>: <b dir="ltr">' + (l.oldCost == null ? 'مش معروف' : money(l.oldCost, it.currency)) + '</b>' + (l.oldCost == null ? '' : ' <span class="small muted">(خلّيه أو اكتب الجديد)</span>') + '</div>');
+        else if (l.action === 'brand' && it) head = '<div class="nm"><span class="pill orange">ماركة جديدة</span> لـ <bdi>' + esc(it.name) + '</bdi></div><div class="r"><input type="text" data-i="' + i + '" data-f="brand" dir="rtl" placeholder="الماركة" value="' + esc(l.brand) + '"><input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" data-i="' + i + '" data-f="price" placeholder="سعر المبيع" value="' + esc(l.price) + '"></div>';
+        else head = '<div class="nm"><span class="pill orange">صنف جديد</span></div>' +
+          '<div class="r"><input type="text" dir="rtl" data-i="' + i + '" data-f="name" placeholder="اسم الصنف" value="' + esc(l.name) + '" style="flex:2 1 220px">' +
           '<select data-i="' + i + '" data-f="cat" style="flex:1 1 160px">' + S.cats.map((c) => '<option value="' + esc(c.code) + '"' + (c.code === l.cat ? ' selected' : '') + '>' + esc(c.ar) + '</option>').join('') + '</select></div>' +
-          '<div class="r"><input type="text" data-i="' + i + '" data-f="brand" placeholder="Brand · الماركة" value="' + esc(l.brand) + '"><input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" data-i="' + i + '" data-f="price" placeholder="Selling price · السعر" value="' + esc(l.price) + '">' +
+          '<div class="r"><input type="text" data-i="' + i + '" data-f="brand" dir="rtl" placeholder="الماركة" value="' + esc(l.brand) + '"><input type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" data-i="' + i + '" data-f="price" placeholder="سعر المبيع" value="' + esc(l.price) + '">' +
           '<select data-i="' + i + '" data-f="currency"><option value="USD">$</option><option value="LBP"' + (l.currency === 'LBP' ? ' selected' : '') + '>ل.ل</option></select></div>' +
-          (l.check ? '<div class="msg" style="background:#fff3e0;color:#7a3e00;margin:6px 0">Looks like an item you already have: <b dir="rtl">' + esc(l.candidates[0].name) + '</b></div>' : '');
-        return '<div class="cl' + (l.check ? ' flash' : '') + '">' + (l.text ? '<div class="small muted">Read from photo: <bdi>' + esc(l.text) + '</bdi></div>' : '') + head + (l.disc ? '<div class="small" style="color:#1b5e20">' + esc(l.disc) + '</div>' : '') +
-          '<div class="r"><span class="small">Qty · العدد</span><input class="qty" type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" data-i="' + i + '" data-f="qty" value="' + esc(l.qty) + '">' +
-          '<span class="small">Cost each · الرأسمال</span><input class="price" type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" data-i="' + i + '" data-f="cost" value="' + esc(l.cost) + '"><span class="small">' + (lineCur(l) === 'LBP' ? 'ل.ل' : '$') + '</span>' +
+          (l.check ? '<div class="msg" style="background:#fff3e0;color:#7a3e00;margin:6px 0">يمكن عندك هالصنف: <b dir="rtl">' + esc(l.candidates[0].name) + '</b></div>' : '');
+        return '<div class="cl' + (l.check ? ' flash' : '') + '">' + (l.text ? '<div class="small muted">من الصورة: <bdi>' + esc(l.text) + '</bdi></div>' : '') + head + (l.disc ? '<div class="small" style="color:#1b5e20">' + esc(l.disc) + '</div>' : '') +
+          '<div class="r"><span class="small">العدد</span><input class="qty" type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" data-i="' + i + '" data-f="qty" value="' + esc(l.qty) + '">' +
+          '<span class="small">الرأسمال للقطعة</span><input class="price" type="text" inputmode="decimal" dir="ltr" autocomplete="off" step="any" data-i="' + i + '" data-f="cost" value="' + esc(l.cost) + '"><span class="small">' + (lineCur(l) === 'LBP' ? 'ل.ل' : '$') + '</span>' +
           '<span class="lt" id="plt' + i + '">' + money((Number(l.qty) || 0) * (Number(l.cost) || 0), lineCur(l)) + '</span></div>' +
-          '<div class="r"><button class="btn" type="button" data-pick="' + i + '">' + (l.action === 'existing' ? 'Change item · غيّر' : 'Which item is it? · شو هو؟') + '</button><button class="btn" type="button" data-ign="' + i + '">✕ Ignore · تجاهل</button></div></div>';
-      }).join('') : '<p class="muted">No lines yet. Choose a photo, or add lines below.</p>';
+          '<div class="r"><button class="btn" type="button" data-pick="' + i + '">' + (l.action === 'existing' ? 'غيّر الصنف' : 'شو هو الصنف؟') + '</button><button class="btn" type="button" data-ign="' + i + '">✕ تجاهل</button></div></div>';
+      }).join('') : '<p class="muted" dir="rtl">ما في شي بعد. اختار صورة، أو زيد من تحت.</p>';
       drawTot();
       // fetch the old cost of items on the invoice (costs are not in the item list)
       const need = draft.lines.filter((l) => l.action === 'existing' && l.item_id && l.oldCost === undefined && !l.costAsked);
