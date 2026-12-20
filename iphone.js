@@ -8,9 +8,26 @@ window.IPHONE = (function () {
   if ('serviceWorker' in navigator) {
     const hadSW = !!navigator.serviceWorker.controller;
     let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; try { sessionStorage.setItem('updated', '1'); } catch (e) {} location.reload(); } });
     navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE, updateViaCache: 'none' }).then((reg) => {
       const check = () => { if (navigator.onLine !== false) reg.update().catch(() => {}); };
+      // show the father that a new version is coming in, so the app is not closed half way
+      const bar = (txt, bg) => {
+        let b = document.getElementById('updbar');
+        if (!b) { b = document.createElement('div'); b.id = 'updbar'; b.dir = 'rtl'; b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:14px;font-size:19px;font-weight:700;text-align:center;color:#fff'; document.body.appendChild(b); }
+        b.style.background = bg; b.textContent = txt;
+        return b;
+      };
+      const watch = (sw) => {
+        if (!sw || !hadSW) return;
+        bar('⏳ في نسخة جديدة، عم تنزل… خلّي البرنامج مفتوح', '#b45309');
+        sw.addEventListener('statechange', () => { if (sw.state === 'redundant') bar('⚠️ ما كمل التحديث. سكّر البرنامج وافتحو كمان مرة مع إنترنت', '#b91c1c'); });
+      };
+      if (reg.installing) watch(reg.installing);
+      reg.addEventListener('updatefound', () => watch(reg.installing));
+      try {
+        if (sessionStorage.getItem('updated')) { sessionStorage.removeItem('updated'); const b = bar('✅ تحدّث البرنامج', '#15803d'); setTimeout(() => b.remove(), 4000); }
+      } catch (e) {}
       check();
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
     }).catch(() => {});
