@@ -752,6 +752,7 @@
     };
     V.innerHTML = '<div class="row noprint"><a class="btn" href="#customers">← All customers · كل الزباين</a><span class="grow"></span>' +
       '<a class="btn" href="#cust-edit-' + c.id + '">Edit · تعديل</a><button class="btn" id="pr" type="button">Print · طباعة</button></div>' +
+      '<a class="btn big primary noprint" href="#cust-' + c.id + '-print" style="margin-top:12px;width:100%;justify-content:center">🧾 فاتورة الدين للطباعة أو التنزيل</a>' +
       '<h1 style="margin-top:12px">' + esc(c.name) + '</h1><div class="muted">' + esc(c.phone || '') + (c.note ? ' · ' + esc(c.note) : '') + '</div>' +
       '<div class="printonly muted small">' + esc(S.settings.shop_name || '') + ' · ' + esc(S.settings.shop_name_ar || '') + ' · Statement printed ' + new Date().toLocaleString('en-GB') + '</div>' +
       '<div class="cards" style="margin-top:14px"><div class="card c1"><div>Still owes · الباقي عليه</div><div class="v">' + (owes(c) ? balTxt(c.usd, c.lbp) : '0') + '</div>' +
@@ -793,6 +794,49 @@
         } catch (e) { d.querySelector('#pe').innerHTML = errBox(e); }
       };
     };
+  }
+
+  // ---------- one customer's دين as one invoice, to print or save as PDF (Nidaa, 20 Dec) ----------
+  async function viewCustPrint(id) {
+    let c;
+    try { c = await api('GET', 'customer/' + id); } catch (e) { V.innerHTML = errBox(e); return; }
+    const all = ui.custPrintAll === true;
+    const invs = c.events.filter((e) => e.type !== 'payment' && (all || !(e.type === 'sale' && e.paid_date)));
+    const pays = c.events.filter((e) => e.type === 'payment');
+    const t = { USD: 0, LBP: 0 };
+    let n = 0;
+    const rowsH = invs.map((e) => {
+      const sg = e.type === 'sale' ? 1 : -1;
+      return e.lines.map((l, k) => {
+        const tot = sg * (Number(l.qty) || 0) * (Number(l.price) || 0);
+        t[l.currency === 'LBP' ? 'LBP' : 'USD'] += tot; n++;
+        return '<tr><td dir="ltr">' + (k ? '' : esc(e.date.slice(0, 10))) + '</td><td dir="ltr">' + (k ? '' : '#' + e.id + (sg < 0 ? ' <b>(مرتجع)</b>' : '')) + '</td><td dir="auto" style="text-align:start"><bdi>' + esc(l.name) + '</bdi></td>' +
+          '<td class="num" dir="ltr">' + (sg < 0 ? '−' : '') + qtyTxt(l.qty) + '</td><td class="num" dir="ltr">' + money(l.price, l.currency) + '</td><td class="num" dir="ltr"><b>' + money(tot, l.currency) + '</b></td></tr>';
+      }).join('');
+    }).join('');
+    const pu = pays.filter((p) => p.currency === 'USD').reduce((a, p) => a + p.amount, 0), pl = pays.filter((p) => p.currency !== 'USD').reduce((a, p) => a + p.amount, 0);
+    // a paid invoice was settled by its own payment: when the paid invoices are not shown, leave those payments out too
+    let shu = pu, shl = pl;
+    if (!all) for (const e of c.events) if (e.type === 'sale' && e.paid_date) { shu -= e.total_usd || 0; shl -= e.total_lbp || 0; }
+    shu = Math.max(0, Math.round(shu * 100) / 100); shl = Math.max(0, Math.round(shl));
+    const today = new Date().toLocaleDateString('en-GB');
+    V.innerHTML = '<div class="row noprint" style="gap:10px;flex-wrap:wrap"><a class="btn" href="#cust-' + c.id + '">← ' + esc(c.name) + '</a><span class="grow"></span>' +
+      '<label class="row" style="gap:8px;font-size:18px"><input type="checkbox" id="cpa"' + (all ? ' checked' : '') + ' style="width:26px;height:26px"> حط كمان الفواتير المدفوعة</label>' +
+      '<button class="btn big primary" id="cpp" type="button">🖨 اطبع أو نزّل PDF</button></div>' +
+      '<p class="muted noprint" dir="rtl">للتنزيل: اكبس "اطبع أو نزّل PDF"، وبعدين اختار <b>Save as PDF</b> (عالكمبيوتر والأندرويد)، أو عالآيفون اكبس <b>مشاركة</b> ← <b>حفظ في الملفات</b>.</p>' +
+      '<div id="cpdoc" dir="rtl" style="background:#fff;color:#000;border:2px solid #000;border-radius:10px;padding:18px;margin-top:10px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><div style="font-size:24px;font-weight:800">' + esc(S.settings.shop_name_ar || S.settings.shop_name || '') + '</div><div dir="ltr" style="text-align:right">' + esc(S.settings.shop_name || '') + '</div></div>' +
+      '<div style="text-align:left" dir="ltr"><div style="font-size:22px;font-weight:800">فاتورة دين</div><div>' + today + '</div></div></div>' +
+      '<div style="margin:14px 0;font-size:20px">الزبون: <b>' + esc(c.name) + '</b>' + (c.phone ? ' · <span dir="ltr">' + esc(c.phone) + '</span>' : '') + '</div>' +
+      '<table style="width:100%;border-collapse:collapse" class="cptab"><thead><tr><th>التاريخ</th><th>فاتورة</th><th>الصنف</th><th class="num">العدد</th><th class="num">السعر</th><th class="num">المجموع</th></tr></thead><tbody>' +
+      (n ? rowsH : '<tr><td colspan="6">ما في فواتير دين</td></tr>') + '</tbody></table>' +
+      '<div style="margin-top:14px;font-size:20px;display:grid;gap:6px;justify-items:start">' +
+      '<div>مجموع الأغراض: <b dir="ltr">' + balTxt(t.USD, t.LBP) + '</b></div>' +
+      ((shu || shl) ? '<div>دفع: <b dir="ltr">' + balTxt(shu, shl) + '</b></div>' : '') +
+      '<div style="font-size:24px;border-top:2px solid #000;padding-top:6px">الباقي عليه: <b dir="ltr">' + (owes(c) ? balTxt(c.usd, c.lbp) : '0') + '</b></div></div></div>' +
+      '<style>.cptab th,.cptab td{border:1px solid #000;padding:6px 8px;text-align:start}.cptab th{background:#eee}.cptab .num{text-align:left}@media print{#cpdoc{border:0!important;padding:0!important}}</style>';
+    document.getElementById('cpa').onchange = (e) => { ui.custPrintAll = e.target.checked; viewCustPrint(id); };
+    document.getElementById('cpp').onclick = () => window.print();
   }
 
   // ---------- profile (profit numbers) ----------
@@ -1818,6 +1862,7 @@
     else if (h === 'cust-new') await viewCustEdit(null);
     else if ((m = h.match(/^cust-edit-(\d+)$/))) await viewCustEdit(Number(m[1]));
     else if ((m = h.match(/^cust-(\d+)$/))) await viewCust(Number(m[1]));
+    else if ((m = h.match(/^cust-(\d+)-print$/))) await viewCustPrint(Number(m[1]));
     else viewHome();
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDialog(); });
@@ -1826,7 +1871,7 @@
   function pageLevel(h) {
     if (h === 'home' || h === 'find' || h === 'invoice') return 0;
     if (/^edit-\d+$/.test(h) || /^cust-edit-\d+$/.test(h) || /^purchase-\d+-edit$/.test(h) || /^inv-\d+-edit$/.test(h)) return 4;
-    if (/^(item|inv|purchase)-\d+$/.test(h)) return 3;
+    if (/^(item|inv|purchase)-\d+$/.test(h) || /^cust-\d+-print$/.test(h)) return 3;
     if (['stock', 'settings', 'customers', 'profile', 'order', 'refund'].includes(h)) return 1;
     return 2;  // invoices, supplier invoices, map, places, deleted, sync, a customer, new item...
   }
