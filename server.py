@@ -1223,7 +1223,9 @@ def customer_file(con, cid):
     ev = []
     for inv in rows(con.execute("SELECT * FROM invoices WHERE customer_id=? AND pay='credit'", (cid,))):
         inv["type"] = inv["kind"]
-        inv["lines"] = rows(con.execute("SELECT name,qty,price,currency FROM invoice_lines WHERE invoice_id=?", (inv["id"],)))
+        inv["lines"] = rows(con.execute(
+            "SELECT l.name,l.qty,l.price,l.currency,l.item_id,COALESCE(i.notes,'') AS notes FROM invoice_lines l"
+            " LEFT JOIN items i ON i.id=l.item_id WHERE l.invoice_id=?", (inv["id"],)))
         ev.append(inv)
     for p in rows(con.execute("SELECT * FROM payments WHERE customer_id=?", (cid,))):
         p["type"] = "payment"
